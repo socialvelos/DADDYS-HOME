@@ -7,6 +7,117 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Lalezar&family=Bungee&display=swap" rel="stylesheet" />
+
+<!-- كاشف الأخطاء المستقل: يعمل قبل كود اللعبة ليرصد أي خطأ ورقم سطره -->
+<script id="diagScript">
+(function () {
+  window.__DIAG_ERRORS__ = [];
+  window.__DIAG_LOGS__ = [];
+  window.__GAME_BOOTED__ = false;
+
+  function escH(s) {
+    return String(s || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+  }
+
+  function renderDiag() {
+    var badge = document.getElementById('diagBadge');
+    var summary = document.getElementById('diagSummary');
+    var body = document.getElementById('diagBody');
+    var errs = window.__DIAG_ERRORS__;
+    var mainEl = document.getElementById('mainGameScript');
+    var lines = mainEl ? mainEl.textContent.split('\n').length : 0;
+
+    if (badge) {
+      badge.textContent = errs.length ? ('🐞 أخطاء (' + errs.length + ')') : (window.__GAME_BOOTED__ ? '🐞 الكود سليم ✓' : '🐞 جاري الفحص...');
+      badge.style.background = errs.length ? '#BA3932' : (window.__GAME_BOOTED__ ? '#4E8880' : '#E8B944');
+      badge.style.color = errs.length || window.__GAME_BOOTED__ ? '#FBF4E4' : '#1A232B';
+    }
+    if (summary) {
+      summary.textContent = (errs.length === 0 && window.__GAME_BOOTED__)
+        ? ('✅ اللعبة شغالة بدون أخطاء | عدد أسطر السكربت: ' + lines)
+        : ('❌ توجد مشكلة! الأخطاء: ' + errs.length + ' | التشغيل: ' + (window.__GAME_BOOTED__ ? 'تم' : 'متوقف') + ' | أسطر السكربت: ' + lines);
+    }
+    if (!body) return;
+
+    var out = '';
+    if (!errs.length) {
+      out += '<div class="diag-ok">✅ لا توجد أي أخطاء في الكود حتى الآن.</div>';
+    } else {
+      for (var i = 0; i < errs.length; i++) {
+        var e = errs[i];
+        out += '<div class="diag-err">'
+          + '<div><strong>خطأ #' + (i + 1) + ' — السطر: ' + e.line + ' | العمود: ' + e.col + '</strong></div>'
+          + '<div>الرسالة: <code>' + e.msg + '</code></div>'
+          + (e.stack ? '<pre>' + e.stack + '</pre>' : '')
+          + '</div>';
+      }
+    }
+    if (window.__DIAG_LOGS__.length) {
+      out += '<div class="diag-log"><strong>سجل التشغيل:</strong><br>' + window.__DIAG_LOGS__.slice(0, 10).join('<br>') + '</div>';
+    }
+    body.innerHTML = out;
+  }
+
+  window.__diagLog = function (m) {
+    window.__DIAG_LOGS__.unshift('• ' + escH(m));
+    renderDiag();
+  };
+
+  window.__reportError = function (msg, line, col, stack) {
+    window.__DIAG_ERRORS__.push({
+      msg: escH(msg),
+      line: line || 'غير محدد',
+      col: col || 'غير محدد',
+      stack: stack ? escH(stack) : ''
+    });
+    var panel = document.getElementById('diagPanel');
+    if (panel) panel.classList.remove('hidden');
+    renderDiag();
+  };
+
+  window.addEventListener('error', function (ev) {
+    var st = ev.error && ev.error.stack ? ev.error.stack : '';
+    window.__reportError(ev.message || 'خطأ في السكربت', ev.lineno, ev.colno, st);
+  });
+
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev.reason;
+    window.__reportError('Promise: ' + (r && r.message ? r.message : String(r)), '—', '—', r && r.stack ? r.stack : '');
+  });
+
+  window.__toggleDiag = function () {
+    var p = document.getElementById('diagPanel');
+    if (p) { p.classList.toggle('hidden'); renderDiag(); }
+  };
+
+  window.__copyDiag = function () {
+    var txt = 'BOOTED=' + window.__GAME_BOOTED__
+      + '\nERRORS=' + JSON.stringify(window.__DIAG_ERRORS__, null, 2)
+      + '\nLOGS=' + window.__DIAG_LOGS__.join(' | ');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { alert('تم نسخ تقرير الفحص!'); });
+    } else {
+      prompt('انسخ التقرير من هنا:', txt);
+    }
+  };
+
+  window.addEventListener('DOMContentLoaded', function () {
+    renderDiag();
+    setTimeout(function () {
+      if (!window.__GAME_BOOTED__) {
+        if (!window.__DIAG_ERRORS__.length) {
+          window.__reportError('السكربت الرئيسي لم يعمل! تأكد أن الكود نُسخ كاملاً حتى </html> في نهاية الملف.', 'نهاية الملف', '—', '');
+        } else {
+          var p = document.getElementById('diagPanel');
+          if (p) p.classList.remove('hidden');
+        }
+      }
+      renderDiag();
+    }, 900);
+  });
+})();
+</script>
+
 <style>
   :root {
     --cream: #F3E8CE;
@@ -40,24 +151,10 @@
     overflow-x: hidden;
   }
 
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      radial-gradient(rgba(26,35,43,0.06) 1px, transparent 1px),
-      linear-gradient(180deg, rgba(243,232,206,0.22) 0%, rgba(123,174,178,0.05) 70%, rgba(123,155,95,0.28) 100%);
-    background-size: 16px 16px, 100% 100%;
-    z-index: 0;
-  }
-
   .app-wrap {
-    position: relative;
-    z-index: 1;
     max-width: 1320px;
     margin: 0 auto;
-    padding: 12px 14px 28px;
+    padding: 12px 14px 36px;
   }
 
   .top-bar {
@@ -73,29 +170,13 @@
     border-radius: 14px;
     box-shadow: var(--shadow);
   }
-
   .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-title {
-    font-family: 'Bungee', 'Lalezar', sans-serif;
-    font-size: clamp(1.15rem, 2.5vw, 1.65rem);
-    color: var(--ink);
-    line-height: 1.05;
-    margin: 0;
-  }
+  .brand-title { font-family: 'Bungee', 'Lalezar', sans-serif; font-size: clamp(1.1rem, 2.4vw, 1.6rem); margin: 0; line-height: 1.05; }
   .brand-sub { font-size: 0.82rem; font-weight: 700; color: var(--crimson-dark); margin: 0; }
   .brand-badge {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--crimson);
-    border: 3px solid var(--ink);
-    color: var(--cream);
-    display: grid;
-    place-items: center;
-    font-family: 'Lalezar', sans-serif;
-    font-size: 1.45rem;
-    box-shadow: var(--shadow-sm);
-    flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 50%; background: var(--crimson); border: 3px solid var(--ink);
+    color: var(--cream); display: grid; place-items: center; font-family: 'Lalezar', sans-serif; font-size: 1.45rem;
+    box-shadow: var(--shadow-sm); flex-shrink: 0;
   }
   .top-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
@@ -111,7 +192,6 @@
     color: var(--ink);
     cursor: pointer;
     box-shadow: var(--shadow-sm);
-    transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -120,412 +200,164 @@
   }
   .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
   .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-primary { background: var(--crimson); color: var(--cream-light); }
   .btn-teal { background: var(--teal); color: var(--cream-light); }
   .btn-mustard { background: var(--mustard); color: var(--ink); }
   .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 8px; }
   .btn-lg { padding: 12px 24px; font-size: 1.08rem; border-width: 3px; box-shadow: var(--shadow); }
 
-  .panel {
-    background: var(--cream);
-    border: 3px solid var(--ink);
-    border-radius: 16px;
-    box-shadow: var(--shadow);
-    padding: 16px;
-  }
-
-  /* SETUP SCREEN */
-  .setup-screen { max-width: 920px; margin: 10px auto 0; }
-  .setup-hero {
-    text-align: center;
-    background: var(--navy);
-    color: var(--cream);
-    border: 3px solid var(--ink);
-    border-radius: 14px;
-    padding: 16px;
+  /* Diagnostic Panel */
+  .diag-panel {
     margin-bottom: 14px;
-    box-shadow: var(--shadow-sm);
+    background: #1B232B;
+    color: #F3E8CE;
+    border: 3px solid #E8B944;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
   }
-  .setup-hero h2 {
-    font-family: 'Lalezar', 'Cairo', sans-serif;
-    font-size: clamp(1.6rem, 3.8vw, 2.3rem);
-    margin: 0 0 4px;
-    color: var(--mustard);
+  .diag-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 800;
+    font-size: 0.88rem;
   }
+  .diag-ok { background: #264A45; border: 1.5px solid #4E8880; padding: 8px 10px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; }
+  .diag-err { background: #4A1D1B; border: 2px solid #BA3932; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; font-size: 0.83rem; direction: rtl; }
+  .diag-err code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px; direction: ltr; display: inline-block; color: #FFD166; }
+  .diag-err pre { background: rgba(0,0,0,0.45); padding: 6px; border-radius: 6px; overflow-x: auto; direction: ltr; text-align: left; font-size: 0.74rem; margin: 6px 0 0; }
+  .diag-log { margin-top: 8px; background: rgba(255,255,255,0.06); padding: 7px 10px; border-radius: 8px; font-size: 0.76rem; line-height: 1.45; }
+
+  .panel { background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; }
+
+  /* SETUP */
+  .setup-screen { max-width: 920px; margin: 6px auto 0; }
+  .setup-hero {
+    text-align: center; background: var(--navy); color: var(--cream); border: 3px solid var(--ink);
+    border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
+  }
+  .setup-hero h2 { font-family: 'Lalezar', 'Cairo', sans-serif; font-size: clamp(1.55rem, 3.6vw, 2.25rem); margin: 0 0 4px; color: var(--mustard); }
   .setup-hero p { margin: 0; font-size: 0.92rem; opacity: 0.92; }
 
   .setup-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .count-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--cream-light);
-    border: 2.5px solid var(--ink);
-    border-radius: 12px;
-    padding: 10px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--cream-light); border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 14px;
   }
   .count-pills { display: flex; gap: 6px; flex-wrap: wrap; }
   .pill {
-    width: 40px;
-    height: 40px;
-    border: 2.5px solid var(--ink);
-    border-radius: 10px;
-    background: var(--cream);
-    font-family: 'Bungee', sans-serif;
-    font-size: 1rem;
-    cursor: pointer;
-    box-shadow: var(--shadow-sm);
-    color: var(--ink);
+    width: 40px; height: 40px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--cream);
+    font-family: 'Bungee', sans-serif; font-size: 1rem; cursor: pointer; box-shadow: var(--shadow-sm); color: var(--ink);
   }
   .pill.active { background: var(--crimson); color: var(--cream-light); }
 
-  .players-setup-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
-  }
+  .players-setup-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .player-setup-card {
-    background: var(--cream-light);
-    border: 2.5px solid var(--ink);
-    border-radius: 12px;
-    padding: 11px;
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    background: var(--cream-light); border: 2.5px solid var(--ink); border-radius: 12px; padding: 11px;
+    box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 8px;
   }
   .player-setup-head { display: flex; align-items: center; gap: 8px; }
   .p-num {
-    min-width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid var(--ink);
-    display: grid;
-    place-items: center;
-    font-weight: 900;
-    font-size: 0.85rem;
-    color: var(--cream-light);
-    flex-shrink: 0;
+    min-width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); display: grid;
+    place-items: center; font-weight: 900; font-size: 0.85rem; color: var(--cream-light); flex-shrink: 0;
   }
   .p-input {
-    flex: 1;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-family: 'Cairo', sans-serif;
-    font-weight: 700;
-    font-size: 0.92rem;
-    background: #fff;
-    color: var(--ink);
-    min-width: 0;
+    flex: 1; border: 2px solid var(--ink); border-radius: 8px; padding: 6px 10px; font-family: 'Cairo', sans-serif;
+    font-weight: 700; font-size: 0.92rem; background: #fff; color: var(--ink); min-width: 0;
   }
-
   .token-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .token-opt {
-    border: 2px solid var(--ink);
-    border-radius: 9px;
-    padding: 5px 3px 4px;
-    background: var(--cream);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    font-size: 0.68rem;
-    font-weight: 800;
-    line-height: 1.1;
-    text-align: center;
-    color: var(--ink);
+    border: 2px solid var(--ink); border-radius: 9px; padding: 5px 3px 4px; background: var(--cream); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.68rem; font-weight: 800; color: var(--ink);
   }
   .token-opt svg { width: 34px; height: 34px; display: block; }
-  .token-opt:hover:not(:disabled) { background: #fff6dc; transform: translateY(-1px); }
   .token-opt.selected { background: var(--mustard); box-shadow: 0 0 0 2px var(--ink) inset; }
   .token-opt.taken { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.75); }
 
-  .settings-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 10px;
-  }
-  .setting-box {
-    background: var(--cream-light);
-    border: 2.5px solid var(--ink);
-    border-radius: 12px;
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .setting-box label {
-    font-size: 0.84rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-  }
-  .setting-box select {
-    font-family: 'Cairo', sans-serif;
-    font-weight: 700;
-    padding: 6px 8px;
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--ink);
-  }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .setting-box { background: var(--cream-light); border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .setting-box label { font-size: 0.84rem; font-weight: 800; display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .setting-box select { font-family: 'Cairo', sans-serif; font-weight: 700; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
   .setup-footer { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
 
   /* GAME LAYOUT */
-  .game-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 16px;
-    align-items: start;
-  }
+  .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
   @media (max-width: 980px) { .game-layout { grid-template-columns: 1fr; } }
 
-  /* BOARD */
-  .board-panel {
-    background: var(--cream);
-    border: 3px solid var(--ink);
-    border-radius: 16px;
-    box-shadow: var(--shadow);
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-  .board-stage {
-    position: relative;
-    width: 100%;
-    max-width: 720px;
-    border: 3px solid var(--ink);
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--sky);
-    user-select: none;
-  }
+  .board-panel { background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .board-stage { position: relative; width: 100%; max-width: 720px; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--sky); user-select: none; }
   .board-stage #boardSvg { display: block; width: 100%; height: auto; }
   .board-overlay { position: absolute; inset: 0; pointer-events: none; }
 
-  .board-key-marker {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    width: 4.5%;
-    aspect-ratio: 1;
-    pointer-events: none;
-    animation: keyFloat 2s ease-in-out infinite;
-    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
-    z-index: 4;
-  }
+  .board-key-marker { position: absolute; transform: translate(-50%, -50%); width: 4.5%; aspect-ratio: 1; animation: keyFloat 2s ease-in-out infinite; z-index: 4; }
   .board-key-marker svg { width: 100%; height: 100%; }
-  @keyframes keyFloat {
-    0%, 100% { transform: translate(-50%, -58%) scale(1); }
-    50% { transform: translate(-50%, -76%) scale(1.12); }
-  }
+  @keyframes keyFloat { 0%, 100% { transform: translate(-50%, -58%) scale(1); } 50% { transform: translate(-50%, -76%) scale(1.12); } }
 
   .tile-pulse {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    width: 5.2%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    border: 3px solid #FFF4B8;
-    box-shadow: 0 0 0 2px var(--crimson), 0 0 14px rgba(255,244,184,0.95);
-    z-index: 3;
-    animation: pulseRing 1.2s ease-out infinite;
-    pointer-events: none;
+    position: absolute; transform: translate(-50%, -50%); width: 5.2%; aspect-ratio: 1; border-radius: 50%;
+    border: 3px solid #FFF4B8; box-shadow: 0 0 0 2px var(--crimson), 0 0 14px rgba(255,244,184,0.95);
+    z-index: 3; animation: pulseRing 1.2s ease-out infinite;
   }
-  @keyframes pulseRing {
-    0% { transform: translate(-50%, -50%) scale(0.9); opacity: 1; }
-    100% { transform: translate(-50%, -50%) scale(1.45); opacity: 0.15; }
-  }
+  @keyframes pulseRing { 0% { transform: translate(-50%, -50%) scale(0.9); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.45); opacity: 0.15; } }
 
   .pawn {
-    position: absolute;
-    transform: translate(-50%, -72%);
-    width: 7.2%;
-    min-width: 28px;
-    max-width: 50px;
-    aspect-ratio: 1;
-    transition: left 0.22s cubic-bezier(0.3, 1.35, 0.5, 1), top 0.22s cubic-bezier(0.3, 1.35, 0.5, 1);
-    z-index: 8;
-    pointer-events: none;
-    filter: drop-shadow(0 3px 2px rgba(0,0,0,0.58));
+    position: absolute; transform: translate(-50%, -72%); width: 7.2%; min-width: 28px; max-width: 50px; aspect-ratio: 1;
+    transition: left 0.2s ease, top 0.2s ease; z-index: 8; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.58));
   }
-  .pawn.active {
-    z-index: 12;
-    filter: drop-shadow(0 0 6px #FFE57F) drop-shadow(0 4px 3px rgba(0,0,0,0.65));
-  }
-  .pawn.hopping .pawn-inner { animation: hopAnim 0.22s ease-out; }
-  @keyframes hopAnim {
-    0% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-35%) scale(1.12); }
-    100% { transform: translateY(0) scale(1); }
-  }
+  .pawn.active { z-index: 12; filter: drop-shadow(0 0 6px #FFE57F) drop-shadow(0 4px 3px rgba(0,0,0,0.65)); }
+  .pawn.hopping .pawn-inner { animation: hopAnim 0.2s ease-out; }
+  @keyframes hopAnim { 0% { transform: translateY(0); } 50% { transform: translateY(-34%); } 100% { transform: translateY(0); } }
   .pawn-inner { width: 100%; height: 100%; position: relative; }
   .pawn-inner svg { width: 100%; height: 100%; display: block; }
   .pawn-tag {
-    position: absolute;
-    top: -12px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 9px;
-    font-weight: 900;
-    background: var(--ink);
-    color: var(--cream-light);
-    padding: 0 5px;
-    border-radius: 6px;
-    white-space: nowrap;
-    border: 1.5px solid #fff;
-    line-height: 1.35;
-    max-width: 70px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 900;
+    background: var(--ink); color: var(--cream-light); padding: 0 5px; border-radius: 6px; white-space: nowrap;
+    border: 1.5px solid #fff; line-height: 1.35; max-width: 70px; overflow: hidden; text-overflow: ellipsis;
   }
 
-  .board-caption {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.77rem;
-    font-weight: 700;
-    color: var(--navy-soft);
-    padding: 0 4px;
-  }
+  .board-caption { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.77rem; font-weight: 700; color: var(--navy-soft); padding: 0 4px; }
   .legend-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .leg-dot { display: inline-flex; align-items: center; gap: 3px; }
   .leg-sw { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); display: inline-block; }
 
   /* SIDEBAR */
   .side-col { display: flex; flex-direction: column; gap: 12px; }
-  .turn-card {
-    background: var(--cream-light);
-    border: 3px solid var(--ink);
-    border-radius: 14px;
-    padding: 12px;
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .turn-avatar {
-    width: 56px;
-    height: 56px;
-    border-radius: 12px;
-    border: 2.5px solid var(--ink);
-    background: var(--cream);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-  }
+  .turn-card { background: var(--cream-light); border: 3px solid var(--ink); border-radius: 14px; padding: 12px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 12px; }
+  .turn-avatar { width: 56px; height: 56px; border-radius: 12px; border: 2.5px solid var(--ink); background: var(--cream); display: grid; place-items: center; flex-shrink: 0; }
   .turn-avatar svg { width: 48px; height: 48px; }
   .turn-meta { flex: 1; min-width: 0; }
   .turn-label { font-size: 0.74rem; font-weight: 800; color: var(--crimson-dark); }
-  .turn-name {
-    font-family: 'Lalezar', 'Cairo', sans-serif;
-    font-size: 1.38rem;
-    line-height: 1.1;
-    color: var(--ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .zone-chip {
-    display: inline-block;
-    margin-top: 3px;
-    padding: 2px 8px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    border-radius: 99px;
-    border: 1.5px solid var(--ink);
-    background: var(--teal);
-    color: #fff;
-  }
+  .turn-name { font-family: 'Lalezar', 'Cairo', sans-serif; font-size: 1.38rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zone-chip { display: inline-block; margin-top: 3px; padding: 2px 8px; font-size: 0.72rem; font-weight: 800; border-radius: 99px; border: 1.5px solid var(--ink); background: var(--teal); color: #fff; }
   .zone-chip.attic { background: var(--navy); color: var(--mustard); }
   .zone-chip.roof { background: var(--crimson); color: #fff; }
   .zone-chip.basement { background: #111; color: #ff8e88; }
   .zone-chip.second { background: var(--terracotta); color: #fff; }
 
-  .dice-box {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: var(--navy);
-    color: var(--cream);
-    border: 3px solid var(--ink);
-    border-radius: 14px;
-    padding: 12px 14px;
-    box-shadow: var(--shadow-sm);
-  }
+  .dice-box { display: flex; align-items: center; gap: 14px; background: var(--navy); color: var(--cream); border: 3px solid var(--ink); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-sm); margin-top: 10px; }
   .die-face {
-    width: 66px;
-    height: 66px;
-    border-radius: 13px;
-    background: var(--cream-light);
-    border: 3px solid var(--ink);
-    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.14), 3px 3px 0 rgba(0,0,0,0.4);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 9px;
-    gap: 3px;
-    flex-shrink: 0;
-    cursor: pointer;
+    width: 66px; height: 66px; border-radius: 13px; background: var(--cream-light); border: 3px solid var(--ink);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 9px; gap: 3px; flex-shrink: 0; cursor: pointer;
   }
-  .die-face.rolling { animation: dieSpin 0.45s ease-in-out; }
-  @keyframes dieSpin {
-    0% { transform: rotate(0deg) scale(1); }
-    25% { transform: rotate(-18deg) scale(1.1); }
-    50% { transform: rotate(18deg) scale(0.95); }
-    75% { transform: rotate(-10deg) scale(1.06); }
-    100% { transform: rotate(0deg) scale(1); }
-  }
+  .die-face.rolling { animation: dieSpin 0.42s ease-in-out; }
+  @keyframes dieSpin { 0% { transform: rotate(0); } 35% { transform: rotate(-16deg) scale(1.08); } 70% { transform: rotate(16deg) scale(0.95); } 100% { transform: rotate(0); } }
   .pip { width: 11px; height: 11px; border-radius: 50%; background: var(--ink); place-self: center; opacity: 0; }
   .pip.on { opacity: 1; }
   .pip.red { background: var(--crimson); }
-
   .dice-controls { flex: 1; display: flex; flex-direction: column; gap: 6px; }
   .status-banner { font-size: 0.78rem; font-weight: 700; color: var(--mustard); min-height: 18px; }
 
-  .action-prompt {
-    background: #FFF3CC;
-    border: 2.5px dashed var(--crimson);
-    border-radius: 12px;
-    padding: 10px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
+  .action-prompt { background: #FFF3CC; border: 2.5px dashed var(--crimson); border-radius: 12px; padding: 10px; font-size: 0.82rem; font-weight: 700; display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
   .action-prompt .row { display: flex; gap: 6px; flex-wrap: wrap; }
 
-  .roster-title {
-    font-size: 0.9rem;
-    font-weight: 900;
-    margin: 0 0 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
+  .roster-title { font-size: 0.9rem; font-weight: 900; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
   .roster-list { display: flex; flex-direction: column; gap: 7px; }
-  .roster-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 9px;
-    border: 2px solid var(--ink);
-    border-radius: 10px;
-    background: var(--cream-light);
-  }
+  .roster-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 2px solid var(--ink); border-radius: 10px; background: var(--cream-light); }
   .roster-item.current { background: #FFF3C4; border-width: 2.5px; box-shadow: var(--shadow-sm); }
   .roster-mini { width: 32px; height: 32px; flex-shrink: 0; }
   .roster-mini svg { width: 100%; height: 100%; }
@@ -542,132 +374,35 @@
   .bdg.skip { background: var(--crimson); color: #fff; }
 
   .log-box { max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-left: 4px; }
-  .log-entry {
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 5px 8px;
-    background: var(--cream-light);
-    border: 1.5px solid rgba(26,35,43,0.22);
-    border-right: 4px solid var(--teal);
-    border-radius: 7px;
-    line-height: 1.35;
-  }
+  .log-entry { font-size: 0.78rem; font-weight: 700; padding: 5px 8px; background: var(--cream-light); border: 1.5px solid rgba(26,35,43,0.22); border-right: 4px solid var(--teal); border-radius: 7px; line-height: 1.35; }
   .log-entry.bad { border-right-color: var(--crimson); }
   .log-entry.good { border-right-color: var(--mustard-dark); }
   .log-entry.ev { border-right-color: var(--purple); }
 
   /* MODALS */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(16, 22, 28, 0.72);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 100;
-  }
-  .vintage-card {
-    width: 100%;
-    max-width: 340px;
-    border: 4px solid var(--ink);
-    border-radius: 18px;
-    padding: 10px;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.55), 6px 6px 0 var(--ink);
-    animation: cardPop 0.26s cubic-bezier(0.2, 1.4, 0.4, 1);
-    background: var(--purple);
-  }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(16, 22, 28, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .vintage-card { width: 100%; max-width: 340px; border: 4px solid var(--ink); border-radius: 18px; padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,0.55), 6px 6px 0 var(--ink); background: var(--purple); }
   .vintage-card.hazard { background: var(--crimson-dark); }
   .vintage-card.good { background: var(--teal-dark); }
-  @keyframes cardPop {
-    0% { transform: scale(0.7) rotate(-4deg); opacity: 0; }
-    100% { transform: scale(1) rotate(0deg); opacity: 1; }
-  }
-  .card-inner {
-    background: var(--cream);
-    border: 3px solid var(--ink);
-    border-radius: 12px;
-    padding: 10px 12px 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-  }
-  .card-badge {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 3px solid var(--ink);
-    box-shadow: 0 0 0 2.5px var(--cream) inset;
-    display: grid;
-    place-items: center;
-    font-family: 'Lalezar', sans-serif;
-    font-size: 1.85rem;
-    color: var(--cream-light);
-    margin-top: -28px;
-    background: var(--purple);
-  }
+  .card-inner { background: var(--cream); border: 3px solid var(--ink); border-radius: 12px; padding: 10px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+  .card-badge { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--ink); box-shadow: 0 0 0 2.5px var(--cream) inset; display: grid; place-items: center; font-family: 'Lalezar', sans-serif; font-size: 1.85rem; color: var(--cream-light); margin-top: -28px; background: var(--purple); }
   .vintage-card.hazard .card-badge { border-radius: 10px; background: var(--navy); }
   .vintage-card.good .card-badge { background: var(--teal); }
-  .card-ribbon {
-    width: 100%;
-    text-align: center;
-    font-family: 'Lalezar', 'Cairo', sans-serif;
-    font-size: 1.5rem;
-    line-height: 1.2;
-    padding: 5px 10px;
-    border: 2.5px solid var(--ink);
-    border-radius: 10px;
-    background: var(--purple);
-    color: var(--cream-light);
-    box-shadow: var(--shadow-sm);
-  }
+  .card-ribbon { width: 100%; text-align: center; font-family: 'Lalezar', 'Cairo', sans-serif; font-size: 1.5rem; padding: 5px 10px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--purple); color: var(--cream-light); box-shadow: var(--shadow-sm); }
   .vintage-card.hazard .card-ribbon { background: var(--crimson); }
   .vintage-card.good .card-ribbon { background: var(--teal); }
   .card-art { width: 100%; aspect-ratio: 4 / 3; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--navy); }
   .card-art svg { width: 100%; height: 100%; display: block; }
   .card-flavor { font-size: 0.85rem; font-weight: 700; color: var(--navy-soft); text-align: center; margin: 0; }
-  .card-effect {
-    width: 100%;
-    background: var(--cream-light);
-    border: 2.5px solid var(--ink);
-    border-radius: 10px;
-    padding: 8px 10px;
-    text-align: center;
-    font-weight: 900;
-    font-size: 0.96rem;
-    color: var(--ink);
-  }
+  .card-effect { width: 100%; background: var(--cream-light); border: 2.5px solid var(--ink); border-radius: 10px; padding: 8px 10px; text-align: center; font-weight: 900; font-size: 0.96rem; }
 
-  .info-modal {
-    width: 100%;
-    max-width: 560px;
-    max-height: 86vh;
-    overflow-y: auto;
-    background: var(--cream);
-    border: 4px solid var(--ink);
-    border-radius: 16px;
-    padding: 18px;
-    box-shadow: 8px 8px 0 var(--ink);
-  }
+  .info-modal { width: 100%; max-width: 560px; max-height: 86vh; overflow-y: auto; background: var(--cream); border: 4px solid var(--ink); border-radius: 16px; padding: 18px; box-shadow: 8px 8px 0 var(--ink); }
   .info-modal h3 { font-family: 'Lalezar', 'Cairo', sans-serif; font-size: 1.55rem; margin: 0 0 10px; color: var(--crimson-dark); }
   .info-modal ul { padding-right: 20px; margin: 6px 0 12px; }
   .info-modal li { margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; line-height: 1.45; }
-
   .win-modal { text-align: center; max-width: 440px; }
   .win-token { width: 112px; height: 112px; margin: 6px auto 8px; }
   .win-token svg { width: 100%; height: 100%; }
-
-  .confetti {
-    position: fixed;
-    top: -12px;
-    width: 10px;
-    height: 14px;
-    z-index: 200;
-    pointer-events: none;
-    animation: confFall linear forwards;
-  }
-  @keyframes confFall { to { transform: translateY(108vh) rotate(720deg); opacity: 0.9; } }
 
   .hidden { display: none !important; }
   .tiny-note { font-size: 0.72rem; color: var(--navy-soft); font-weight: 700; }
@@ -684,6 +419,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button class="btn btn-sm" id="diagBadge" type="button" onclick="window.__toggleDiag()">🐞 جاري الفحص...</button>
       <button class="btn btn-sm" id="btnRules" type="button">📜 القوانين</button>
       <button class="btn btn-sm" id="btnSound" type="button">🔊 الصوت</button>
       <button class="btn btn-sm hidden" id="btnUndo" type="button">↩️ تراجع</button>
@@ -691,7 +427,19 @@
     </div>
   </header>
 
-  <!-- SETUP SCREEN -->
+  <!-- كاشف المشاكل (يظهر تلقائياً عند وجود أي خطأ أو عند ضغط الزر) -->
+  <section id="diagPanel" class="diag-panel hidden">
+    <div class="diag-head">
+      <span id="diagSummary">جاري فحص الكود...</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-mustard" type="button" onclick="window.__copyDiag()">📋 نسخ التقرير</button>
+        <button class="btn btn-sm" type="button" onclick="window.__toggleDiag()">إغلاق ✕</button>
+      </div>
+    </div>
+    <div id="diagBody"></div>
+  </section>
+
+  <!-- شاشة الإعداد -->
   <section id="setupScreen" class="setup-screen panel">
     <div class="setup-hero">
       <h2>بابا وصل البيت.. جاهزين للهروب؟</h2>
@@ -731,14 +479,13 @@
     </div>
   </section>
 
-  <!-- GAME SCREEN -->
+  <!-- شاشة اللعب -->
   <section id="gameScreen" class="game-layout hidden">
     <div class="board-panel">
       <div class="board-stage" id="boardStage">
         <svg id="boardSvg" viewBox="0 0 800 1060" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="board-overlay" id="boardOverlay"></div>
       </div>
-
       <div class="board-caption">
         <div class="legend-row">
           <span class="leg-dot"><i class="leg-sw" style="background:var(--teal)"></i> آمنة</span>
@@ -763,7 +510,7 @@
           </div>
         </div>
 
-        <div class="dice-box" style="margin-top:10px;">
+        <div class="dice-box">
           <div class="die-face" id="dieFace" title="اضغط لرمي النرد">
             <span class="pip"></span><span class="pip"></span><span class="pip"></span>
             <span class="pip"></span><span class="pip"></span><span class="pip"></span>
@@ -775,7 +522,7 @@
           </div>
         </div>
 
-        <div id="hatchPrompt" class="action-prompt hidden" style="margin-top:10px;">
+        <div id="hatchPrompt" class="action-prompt hidden">
           <div>🔒 <strong>فتحة العلية مقفلة!</strong> تقدر تحاول كسر القفل بالنرد (5 أو 6) أو ترجع 3 خانات للبحث عن مفتاح:</div>
           <div class="row">
             <button class="btn btn-sm btn-primary" id="btnTryLock" type="button">🎲 كسر القفل (5–6)</button>
@@ -800,7 +547,7 @@
   </section>
 </div>
 
-<!-- CARD MODAL -->
+<!-- نافذة الكرت -->
 <div class="modal-backdrop hidden" id="cardModal">
   <div class="vintage-card" id="vintageCard">
     <div class="card-inner">
@@ -814,25 +561,23 @@
   </div>
 </div>
 
-<!-- RULES MODAL -->
+<!-- نافذة القوانين -->
 <div class="modal-backdrop hidden" id="rulesModal">
   <div class="info-modal">
     <h3>📜 قوانين لعبة DADDY'S HOME!</h3>
     <ul>
       <li><strong>الهدف:</strong> الوصول من <strong>START HERE</strong> عبر الـ 90 خانة مروراً بالدور الأرضي والثاني والعلية المظلمة حتى الخروج من شباك السقف إلى <strong>السلم الخارجي</strong> والفوز!</li>
-      <li><strong>المفاتيح (🔑 3 مفاتيح بالأسفل):</strong> بمجرد مرورك أو وقوفك على خانة مفتاح غير مأخوذة تلتقطه تلقائياً. إذا وقفت على خانة مفتاح ومعك مفتاح بالفعل تحصل على <strong>رمية إضافية</strong>.</li>
-      <li><strong>فتحة العلية المقفلة:</strong> للعبور إلى العلية تحتاج مفتاحاً (أو حسب الإعداد: أول مفتاح يفتحها للجميع). وإذا وصلت بدون مفتاح تقدر تكسر القفل برمي <strong>5 أو 6</strong> أو الرجوع 3 خانات.</li>
-      <li><strong>خانات الاستفهام (؟):</strong> تسحب كرت حدث من الكومة البنفسجية وتنفّذ تأثيره فوراً.</li>
-      <li><strong>خانات الخطر (!):</strong> تسحب كرت عقوبة/مفاجأة من كومة العلية! وكذلك <strong>الخانات الحمراء في العلية</strong> (إذا كان الخيار مفعلاً).</li>
-      <li><strong>دائرة العكس الزرقاء (↺):</strong> تعكس اتجاهك، فرميتك القادمة ترجعك للخلف بمقدار الرقم!</li>
-      <li><strong>القبو (THE BASEMENT):</strong> إذا رماك كرت للقبو، لا تخرج إلا برمي <strong>رقم زوجي (2 أو 4 أو 6)</strong>.</li>
-      <li><strong>كرت «تخفي عبقري» (🛡):</strong> يحفظك تلقائياً من العقوبة القادمة ويلغيها!</li>
+      <li><strong>المفاتيح (🔑 3 مفاتيح بالأسفل):</strong> تلتقط المفتاح تلقائياً عند المرور به أو الوقوف عليه. إذا كان معك مفتاح مسبقاً ووقفت على خانة مفتاح تحصل على <strong>رمية إضافية</strong>.</li>
+      <li><strong>فتحة العلية المقفلة:</strong> للعبور تحتاج مفتاحاً. وإذا وصلت بدون مفتاح تقدر تكسر القفل برمي <strong>5 أو 6</strong> أو الرجوع 3 خانات.</li>
+      <li><strong>الاستفهام (؟) والخطر (!):</strong> تسحب كرتاً مصوراً وتنفّذ تأثيره فوراً.</li>
+      <li><strong>دائرة العكس الزرقاء (↺):</strong> رميتك القادمة ترجعك للخلف بمقدار الرقم.</li>
+      <li><strong>القبو (THE BASEMENT):</strong> لا تخرج منه إلا برمي <strong>رقم زوجي (2 أو 4 أو 6)</strong>.</li>
     </ul>
     <button class="btn btn-teal" type="button" style="width:100%;" id="btnCloseRules">فهمت، يلا نلعب!</button>
   </div>
 </div>
 
-<!-- VICTORY MODAL -->
+<!-- نافذة الفوز -->
 <div class="modal-backdrop hidden" id="winModal">
   <div class="info-modal win-modal">
     <h3>🎉 هربت بنجاح!</h3>
@@ -846,116 +591,50 @@
   </div>
 </div>
 
-<script>
+<!-- السكربت الرئيسي للعبة -->
+<script id="mainGameScript">
 (function () {
   'use strict';
 
-  /* =========================================================
-     1. SELECTABLE MINIATURE TOKENS (6 retro pieces)
-     ========================================================= */
   var TOKENS = [
     {
-      id: 'newspaper',
-      name: 'اللفافة',
-      color: '#C75146',
+      id: 'newspaper', name: 'اللفافة', color: '#C75146',
       svg: function () {
-        return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'
-          + '<ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>'
-          + '<ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>'
-          + '<g transform="rotate(-38 40 38)">'
-          + '<rect x="26" y="16" width="28" height="44" rx="9" fill="#D9D2C0" stroke="#1A232B" stroke-width="3"/>'
-          + '<path d="M27 29 H53 M27 42 H53" stroke="#5A554A" stroke-width="2"/>'
-          + '<rect x="26" y="33" width="28" height="6" fill="#4B4F54" stroke="#1A232B" stroke-width="2"/>'
-          + '<ellipse cx="40" cy="18" rx="13" ry="5.5" fill="#EDE7D6" stroke="#1A232B" stroke-width="2.5"/>'
-          + '<ellipse cx="40" cy="18" rx="6" ry="2.6" fill="#3C3B38"/>'
-          + '</g></svg>';
+        return '<svg viewBox="0 0 80 80"><ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/><g transform="rotate(-38 40 38)"><rect x="26" y="16" width="28" height="44" rx="9" fill="#D9D2C0" stroke="#1A232B" stroke-width="3"/><path d="M27 29 H53 M27 42 H53" stroke="#5A554A" stroke-width="2"/><rect x="26" y="33" width="28" height="6" fill="#4B4F54" stroke="#1A232B" stroke-width="2"/><ellipse cx="40" cy="18" rx="13" ry="5.5" fill="#EDE7D6" stroke="#1A232B" stroke-width="2.5"/><ellipse cx="40" cy="18" rx="6" ry="2.6" fill="#3C3B38"/></g></svg>';
       }
     },
     {
-      id: 'decanter',
-      name: 'القارورة',
-      color: '#D98E2B',
+      id: 'decanter', name: 'القارورة', color: '#D98E2B',
       svg: function () {
-        return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'
-          + '<ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>'
-          + '<ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>'
-          + '<path d="M26 52 C14 38, 18 14, 40 13 C62 14, 66 38, 54 52" fill="none" stroke="#2D231E" stroke-width="6.5" stroke-linecap="round"/>'
-          + '<rect x="34" y="21" width="12" height="7" rx="2" fill="#8C4E19" stroke="#1A232B" stroke-width="2.5"/>'
-          + '<rect x="36" y="27" width="8" height="7" fill="#D98E2B" stroke="#1A232B" stroke-width="2.2"/>'
-          + '<path d="M27 42 C27 33, 53 33, 53 42 L51 56 C51 60, 29 60, 29 56 Z" fill="#C9721D" stroke="#1A232B" stroke-width="3"/>'
-          + '<path d="M31 44 C31 38, 49 38, 49 44 L48 53 C48 56, 32 56, 32 53 Z" fill="#E8A944"/>'
-          + '<path d="M34 40 V52" stroke="#FFF6D6" stroke-width="2.6" stroke-linecap="round" opacity="0.7"/>'
-          + '</svg>';
+        return '<svg viewBox="0 0 80 80"><ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/><path d="M26 52 C14 38 18 14 40 13 C62 14 66 38 54 52" fill="none" stroke="#2D231E" stroke-width="6.5" stroke-linecap="round"/><rect x="34" y="21" width="12" height="7" rx="2" fill="#8C4E19" stroke="#1A232B" stroke-width="2.5"/><rect x="36" y="27" width="8" height="7" fill="#D98E2B" stroke="#1A232B" stroke-width="2.2"/><path d="M27 42 C27 33 53 33 53 42 L51 56 C51 60 29 60 29 56 Z" fill="#C9721D" stroke="#1A232B" stroke-width="3"/><path d="M31 44 C31 38 49 38 49 44 L48 53 C48 56 32 56 32 53 Z" fill="#E8A944"/></svg>';
       }
     },
     {
-      id: 'pot',
-      name: 'القدر المعدني',
-      color: '#6F7D85',
+      id: 'pot', name: 'القدر المعدني', color: '#6F7D85',
       svg: function () {
-        return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'
-          + '<ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>'
-          + '<ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>'
-          + '<rect x="19" y="34" width="6" height="8" rx="2" fill="#6F7D85" stroke="#1A232B" stroke-width="2.2"/>'
-          + '<rect x="55" y="34" width="6" height="8" rx="2" fill="#6F7D85" stroke="#1A232B" stroke-width="2.2"/>'
-          + '<path d="M23 30 H57 L55 54 C55 59, 25 59, 25 54 Z" fill="#849199" stroke="#1A232B" stroke-width="3"/>'
-          + '<path d="M28 38 V53" stroke="#E8EFF2" stroke-width="3" opacity="0.6" stroke-linecap="round"/>'
-          + '<ellipse cx="40" cy="30" rx="17" ry="6.5" fill="#B6C0C6" stroke="#1A232B" stroke-width="2.8"/>'
-          + '<ellipse cx="40" cy="30" rx="12" ry="4" fill="#232B30"/>'
-          + '</svg>';
+        return '<svg viewBox="0 0 80 80"><ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/><rect x="19" y="34" width="6" height="8" rx="2" fill="#6F7D85" stroke="#1A232B" stroke-width="2.2"/><rect x="55" y="34" width="6" height="8" rx="2" fill="#6F7D85" stroke="#1A232B" stroke-width="2.2"/><path d="M23 30 H57 L55 54 C55 59 25 59 25 54 Z" fill="#849199" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="30" rx="17" ry="6.5" fill="#B6C0C6" stroke="#1A232B" stroke-width="2.8"/><ellipse cx="40" cy="30" rx="12" ry="4" fill="#232B30"/></svg>';
       }
     },
     {
-      id: 'bottle',
-      name: 'الزجاجة الذهبية',
-      color: '#E8B944',
+      id: 'bottle', name: 'الزجاجة الذهبية', color: '#E8B944',
       svg: function () {
-        return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'
-          + '<ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>'
-          + '<ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>'
-          + '<rect x="35" y="8" width="10" height="5" rx="1.5" fill="#6D4520" stroke="#1A232B" stroke-width="2"/>'
-          + '<path d="M35 13 L45 13 L46 27 C51 31, 52 35, 52 40 L52 57 C52 60, 28 60, 28 57 L28 40 C28 35, 29 31, 34 27 Z" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>'
-          + '<rect x="29.5" y="39" width="21" height="11" fill="#F3E8CE" stroke="#1A232B" stroke-width="2"/>'
-          + '<path d="M33 44 H47" stroke="#BA3932" stroke-width="2.5" stroke-linecap="round"/>'
-          + '</svg>';
+        return '<svg viewBox="0 0 80 80"><ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/><rect x="35" y="8" width="10" height="5" rx="1.5" fill="#6D4520" stroke="#1A232B" stroke-width="2"/><path d="M35 13 L45 13 L46 27 C51 31 52 35 52 40 L52 57 C52 60 28 60 28 57 L28 40 C28 35 29 31 34 27 Z" fill="#E8B944" stroke="#1A232B" stroke-width="3"/><rect x="29.5" y="39" width="21" height="11" fill="#F3E8CE" stroke="#1A232B" stroke-width="2"/></svg>';
       }
     },
     {
-      id: 'bat',
-      name: 'المضرب الخشبي',
-      color: '#8C5B35',
+      id: 'bat', name: 'المضرب الخشبي', color: '#8C5B35',
       svg: function () {
-        return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'
-          + '<ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>'
-          + '<ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>'
-          + '<g transform="rotate(8 40 38)">'
-          + '<path d="M33 11 C33 7, 47 7, 47 11 L45 34 L42 57 L44 59 L36 59 L38 57 L35 34 Z" fill="#C48952" stroke="#1A232B" stroke-width="2.8" stroke-linejoin="round"/>'
-          + '<path d="M36 46 H44 M36 50 H44 M37 54 H43" stroke="#1A232B" stroke-width="2.4"/>'
-          + '<path d="M37 14 V33" stroke="#F0CFA3" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>'
-          + '</g></svg>';
+        return '<svg viewBox="0 0 80 80"><ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/><g transform="rotate(8 40 38)"><path d="M33 11 C33 7 47 7 47 11 L45 34 L42 57 L44 59 L36 59 L38 57 L35 34 Z" fill="#C48952" stroke="#1A232B" stroke-width="2.8"/><path d="M36 46 H44 M36 50 H44 M37 54 H43" stroke="#1A232B" stroke-width="2.4"/></g></svg>';
       }
     },
     {
-      id: 'lantern',
-      name: 'الفانوس العتيق',
-      color: '#4E8880',
+      id: 'lantern', name: 'الفانوس العتيق', color: '#4E8880',
       svg: function () {
-        return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">'
-          + '<ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>'
-          + '<ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>'
-          + '<path d="M30 20 C30 10, 50 10, 50 20" fill="none" stroke="#1A232B" stroke-width="3"/>'
-          + '<path d="M27 24 H53 L50 20 H30 Z" fill="#4E8880" stroke="#1A232B" stroke-width="2.5"/>'
-          + '<rect x="29" y="24" width="22" height="25" rx="3" fill="#FFF0A8" stroke="#1A232B" stroke-width="2.8"/>'
-          + '<path d="M40 31 C45 36, 44 43, 40 44 C36 43, 35 36, 40 31 Z" fill="#E87A24" stroke="#1A232B" stroke-width="1.8"/>'
-          + '<rect x="25" y="49" width="30" height="9" rx="2" fill="#4E8880" stroke="#1A232B" stroke-width="2.8"/>'
-          + '</svg>';
+        return '<svg viewBox="0 0 80 80"><ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/><ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/><path d="M30 20 C30 10 50 10 50 20" fill="none" stroke="#1A232B" stroke-width="3"/><path d="M27 24 H53 L50 20 H30 Z" fill="#4E8880" stroke="#1A232B" stroke-width="2.5"/><rect x="29" y="24" width="22" height="25" rx="3" fill="#FFF0A8" stroke="#1A232B" stroke-width="2.8"/><path d="M40 31 C45 36 44 43 40 44 C36 43 35 36 40 31 Z" fill="#E87A24" stroke="#1A232B" stroke-width="1.8"/><rect x="25" y="49" width="30" height="9" rx="2" fill="#4E8880" stroke="#1A232B" stroke-width="2.8"/></svg>';
       }
     }
   ];
 
-  /* =========================================================
-     2. EXACT 90-TILE S-PATH GENERATOR (viewBox 800 x 1060)
-     ========================================================= */
   var BOARD_W = 800;
   var BOARD_H = 1060;
   var TOTAL_TILES = 90;
@@ -963,17 +642,9 @@
   var REVERSE_INDEX = 49;
   var KEY_INDICES = [10, 30, 53];
   var BASEMENT_POS = { x: 67.5, y: 90.0 };
-
-  var ZONE_LABELS = {
-    ground: 'الدور الأرضي',
-    second: 'الدور الثاني',
-    attic: 'العلية المظلمة',
-    roof: 'السطح الخارجي',
-    basement: 'القبو!'
-  };
+  var ZONE_LABELS = { ground: 'الدور الأرضي', second: 'الدور الثاني', attic: 'العلية المظلمة', roof: 'السطح الخارجي', basement: 'القبو!' };
 
   function buildExact90Tiles() {
-    // High-resolution polyline along the continuous S-shaped house track
     var pts = [];
     function pushLine(x1, y1, x2, y2, steps) {
       for (var i = 0; i <= steps; i++) {
@@ -983,8 +654,7 @@
     }
     function pushArc(cx, cy, r, a1, a2, steps) {
       for (var i = 1; i <= steps; i++) {
-        var t = i / steps;
-        var a = a1 + (a2 - a1) * t;
+        var a = a1 + (a2 - a1) * (i / steps);
         pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
       }
     }
@@ -999,28 +669,17 @@
       }
     }
 
-    // 1. Ground floor bottom row (left -> right)
-    pushLine(158, 796, 608, 796, 120);
-    // 2. Right kitchen curve (bottom -> middle)
-    pushArc(608, 707, 89, Math.PI / 2, -Math.PI / 2, 100);
-    // 3. Middle divider row (right -> left)
-    pushLine(608, 618, 192, 618, 120);
-    // 4. Left bedroom curve (middle -> 2nd floor)
-    pushArc(192, 534, 84, Math.PI / 2, Math.PI * 1.5, 100);
-    // 5. 2nd floor upper row (left -> right)
-    pushLine(192, 450, 604, 450, 120);
-    // 6. Right attic hatch curve (2nd floor -> attic)
-    pushArc(604, 405, 45, Math.PI / 2, -Math.PI / 2, 80);
-    // 7. Lower attic row (right -> left)
-    pushLine(604, 360, 248, 360, 110);
-    // 8. Left attic hairpin curve
-    pushArc(248, 321, 39, Math.PI / 2, Math.PI * 1.5, 70);
-    // 9. Upper attic row (left -> right straight into open skylight)
-    pushLine(248, 282, 540, 240, 110);
-    // 10. Exterior right roof slope (out of skylight -> top of exterior ladder)
-    pushQuad(540, 240, 658, 224, 732, 366, 100);
+    pushLine(158, 796, 608, 796, 100);
+    pushArc(608, 707, 89, Math.PI / 2, -Math.PI / 2, 80);
+    pushLine(608, 618, 192, 618, 100);
+    pushArc(192, 534, 84, Math.PI / 2, Math.PI * 1.5, 80);
+    pushLine(192, 450, 604, 450, 100);
+    pushArc(604, 405, 45, Math.PI / 2, -Math.PI / 2, 70);
+    pushLine(604, 360, 248, 360, 90);
+    pushArc(248, 321, 39, Math.PI / 2, Math.PI * 1.5, 60);
+    pushLine(248, 282, 540, 240, 90);
+    pushQuad(540, 240, 658, 224, 732, 366, 80);
 
-    // Cumulative arc-length table
     var lens = [0];
     var totalLen = 0;
     for (var k = 1; k < pts.length; k++) {
@@ -1031,8 +690,8 @@
     }
 
     function sampleAtDist(d) {
-      if (d <= 0) d = 0;
-      if (d >= totalLen) d = totalLen;
+      if (d < 0) d = 0;
+      if (d > totalLen) d = totalLen;
       var lo = 0, hi = lens.length - 1;
       while (lo < hi - 1) {
         var mid = (lo + hi) >> 1;
@@ -1041,67 +700,26 @@
       var seg = lens[hi] - lens[lo] || 1;
       var f = (d - lens[lo]) / seg;
       var p1 = pts[lo], p2 = pts[hi];
-      var x = p1.x + (p2.x - p1.x) * f;
-      var y = p1.y + (p2.y - p1.y) * f;
       var tx = p2.x - p1.x, ty = p2.y - p1.y;
       var tl = Math.sqrt(tx * tx + ty * ty) || 1;
-      return { x: x, y: y, nx: -ty / tl, ny: tx / tl };
+      return { x: p1.x + tx * f, y: p1.y + ty * f, nx: -ty / tl, ny: tx / tl };
     }
 
-    // Special tile map (exact counts: 3 Keys, 9 '?', 3 '!', 1 Reverse)
-    var specials = {
-      0: 'start',
-      6: 'question',
-      10: 'key',
-      14: 'question',
-      19: 'question',
-      26: 'question',
-      30: 'key',
-      37: 'question',
-      44: 'question',
-      49: 'reverse',
-      53: 'key',
-      63: 'question',
-      68: 'hazard',
-      73: 'question',
-      80: 'hazard',
-      87: 'hazard',
-      89: 'finish'
-    };
-
-    // Phase-based tense red/teal pattern:
-    // Ground (1..21): ~65% teal, red pair on curve (17,18)
-    // Second (22..59): ~50/50 clusters, red pair entering attic (57,58)
-    // Attic (60..82): heavily RED dominant with 4 isolated teal oases (65,71,76,79)
-    // Roof (83..89): teal, red, teal, red, !, red, finish
-    var redSet = {
-      3:1, 8:1, 12:1, 16:1, 17:1, 18:1, 21:1,
-      23:1, 24:1, 28:1, 29:1, 32:1, 34:1, 35:1, 36:1, 40:1, 41:1, 46:1, 47:1, 51:1, 56:1, 57:1, 58:1,
-      60:1, 61:1, 62:1, 64:1, 66:1, 67:1, 69:1, 70:1, 72:1, 74:1, 75:1, 77:1, 78:1, 81:1, 82:1,
-      84:1, 86:1, 88:1
-    };
-
+    var specials = { 0:'start', 6:'question', 10:'key', 14:'question', 19:'question', 26:'question', 30:'key', 37:'question', 44:'question', 49:'reverse', 53:'key', 63:'question', 68:'hazard', 73:'question', 80:'hazard', 87:'hazard', 89:'finish' };
+    var redSet = { 3:1, 8:1, 12:1, 16:1, 17:1, 18:1, 21:1, 23:1, 24:1, 28:1, 29:1, 32:1, 34:1, 35:1, 36:1, 40:1, 41:1, 46:1, 47:1, 51:1, 56:1, 57:1, 58:1, 60:1, 61:1, 62:1, 64:1, 66:1, 67:1, 69:1, 70:1, 72:1, 74:1, 75:1, 77:1, 78:1, 81:1, 82:1, 84:1, 86:1, 88:1 };
     var stepLen = totalLen / TOTAL_TILES;
     var out = [];
+
     for (var i = 0; i < TOTAL_TILES; i++) {
       var d0 = i * stepLen;
       var d1 = (i + 1) * stepLen;
-      var dm = (d0 + d1) / 2;
-      var c = sampleAtDist(dm);
-      var s0 = sampleAtDist(d0);
-      var s1 = sampleAtDist(d1);
+      var c = sampleAtDist((d0 + d1) / 2);
       var zone = i <= 21 ? 'ground' : i <= 58 ? 'second' : i <= 82 ? 'attic' : 'roof';
-      var baseType = specials[i] ? specials[i] : (redSet[i] ? 'red' : 'teal');
       out.push({
-        id: i,
-        px: c.x,
-        py: c.y,
-        x: (c.x / BOARD_W) * 100,
-        y: (c.y / BOARD_H) * 100,
-        s0: s0,
-        s1: s1,
-        zone: zone,
-        type: baseType
+        id: i, px: c.x, py: c.y,
+        x: (c.x / BOARD_W) * 100, y: (c.y / BOARD_H) * 100,
+        s0: sampleAtDist(d0), s1: sampleAtDist(d1),
+        zone: zone, type: specials[i] ? specials[i] : (redSet[i] ? 'red' : 'teal')
       });
     }
     return { tiles: out, rawPts: pts };
@@ -1111,28 +729,14 @@
   var TILES = BUILT.tiles;
   var RAW_PTS = BUILT.rawPts;
 
-  /* =========================================================
-     3. FULL SELF-CONTAINED 1950s RETRO SVG BOARD RENDERER
-     ========================================================= */
   function drawRetroBoardSvg(reverseEnabled) {
     var svg = document.getElementById('boardSvg');
     var p = [];
-
-    // Sky, clouds, grass
-    p.push('<defs>');
-    p.push('<filter id="paperGrain"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer><feBlend in2="SourceGraphic" mode="multiply"/></filter>');
-    p.push('</defs>');
     p.push('<rect width="800" height="1060" fill="#7BAEB2"/>');
-
-    // Retro cream clouds
     p.push('<path d="M-10 212 H152 C148 188 122 178 100 184 C88 158 46 154 28 178 C12 174 -4 186 -10 212 Z" fill="#F3E8CE" opacity="0.92"/>');
     p.push('<path d="M652 198 H810 C808 174 786 164 766 170 C754 146 716 144 700 168 C682 166 660 178 652 198 Z" fill="#F3E8CE" opacity="0.92"/>');
-    p.push('<path d="M-10 492 H92 C88 474 68 464 50 470 C36 452 6 456 -10 492 Z" fill="#F3E8CE" opacity="0.88"/>');
-
-    // Green grass lawn
     p.push('<rect x="0" y="905" width="800" height="155" fill="#7B9B5F"/>');
 
-    // White picket fences (left & right)
     var fx = [8, 24, 40, 56, 72, 718, 734, 750, 766, 782];
     p.push('<rect x="0" y="848" width="94" height="8" fill="#F3E8CE" stroke="#1A232B" stroke-width="2"/>');
     p.push('<rect x="0" y="886" width="94" height="8" fill="#F3E8CE" stroke="#1A232B" stroke-width="2"/>');
@@ -1143,170 +747,78 @@
       p.push('<path d="M' + x + ' 912 V828 L' + (x + 5.5) + ' 816 L' + (x + 11) + ' 828 V912 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="2"/>');
     }
 
-    // Top curved ribbon banner: DADDY'S HOME!
-    p.push('<path d="M120 112 L168 95 L186 154 L138 172 L152 138 Z" fill="#E6D7B6" stroke="#1A232B" stroke-width="3.5" stroke-linejoin="round"/>');
-    p.push('<path d="M680 112 L632 95 L614 154 L662 172 L648 138 Z" fill="#E6D7B6" stroke="#1A232B" stroke-width="3.5" stroke-linejoin="round"/>');
-    p.push('<path d="M156 68 Q398 16 644 68 L624 142 Q398 92 176 142 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="4" stroke-linejoin="round"/>');
-    p.push('<text x="400" y="102" text-anchor="middle" font-family="Bungee, sans-serif" font-size="45" fill="#1F2A33" letter-spacing="1">DADDY'S HOME!</text>');
+    p.push('<path d="M120 112 L168 95 L186 154 L138 172 L152 138 Z" fill="#E6D7B6" stroke="#1A232B" stroke-width="3.5"/>');
+    p.push('<path d="M680 112 L632 95 L614 154 L662 172 L648 138 Z" fill="#E6D7B6" stroke="#1A232B" stroke-width="3.5"/>');
+    p.push('<path d="M156 68 Q398 16 644 68 L624 142 Q398 92 176 142 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="4"/>');
+    p.push('<text x="400" y="102" text-anchor="middle" font-family="Bungee,sans-serif" font-size="44" fill="#1F2A33">DADDY'S HOME!</text>');
 
-    // House main terracotta structure
     p.push('<rect x="96" y="418" width="600" height="578" fill="#C95F3A" stroke="#1A232B" stroke-width="4"/>');
-
-    // Triangular Gable Roof exterior & dark attic interior
-    p.push('<polygon points="56,392 396,126 736,392 722,410 396,154 70,410" fill="#C95F3A" stroke="#1A232B" stroke-width="4" stroke-linejoin="round"/>');
+    p.push('<polygon points="56,392 396,126 736,392 722,410 396,154 70,410" fill="#C95F3A" stroke="#1A232B" stroke-width="4"/>');
     p.push('<polygon points="104,418 104,386 396,158 688,386 688,418" fill="#1D2730" stroke="#1A232B" stroke-width="3.5"/>');
-
-    // Attic trusses, cobwebs, boxes, shelves & THE ATTIC label
     p.push('<path d="M312 224 H480 M396 160 V224 M396 224 L350 194 M396 224 L442 194" stroke="#53626E" stroke-width="6" fill="none"/>');
-    // Cobwebs
-    p.push('<g stroke="#8E9FA8" stroke-width="1.3" opacity="0.55" fill="none">'
-      + '<path d="M268 260 L345 202 M296 240 L356 266 M318 222 L338 274 M282 250 Q312 246 336 266 M298 236 Q320 232 342 250"/>'
-      + '<path d="M112 378 L168 334 M120 388 L174 360 M132 360 Q148 372 152 388"/>'
-      + '</g>');
-    // Attic silhouettes (boxes & shelf)
-    p.push('<g fill="#394854" stroke="#141C22" stroke-width="2">'
-      + '<rect x="130" y="376" width="52" height="40"/><rect x="150" y="346" width="38" height="30"/>'
-      + '<rect x="275" y="348" width="54" height="68"/><rect x="292" y="324" width="34" height="24"/>'
-      + '<rect x="336" y="366" width="44" height="50"/>'
-      + '<rect x="468" y="304" width="76" height="112" fill="none" stroke="#4D5E6B" stroke-width="4"/>'
-      + '<path d="M468 334 H544 M468 366 H544 M468 394 H544" stroke="#4D5E6B" stroke-width="3"/>'
-      + '<rect x="556" y="356" width="60" height="60"/>'
-      + '</g>');
-    p.push('<text x="396" y="320" text-anchor="middle" font-family="Cairo, sans-serif" font-weight="900" font-size="19" fill="#F3E8CE" letter-spacing="1">THE ATTIC</text>');
+    p.push('<g fill="#394854" stroke="#141C22" stroke-width="2"><rect x="130" y="376" width="52" height="40"/><rect x="275" y="348" width="54" height="68"/><rect x="468" y="304" width="76" height="112" fill="none" stroke="#4D5E6B" stroke-width="4"/><rect x="556" y="356" width="60" height="60"/></g>');
+    p.push('<text x="396" y="320" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="900" font-size="19" fill="#F3E8CE">THE ATTIC</text>');
 
-    // 2nd Floor Rooms: Bedroom (left, terracotta) + Hallway/Study (right, mustard)
     p.push('<rect x="108" y="428" width="282" height="184" fill="#C9643B" stroke="#1A232B" stroke-width="3"/>');
     p.push('<rect x="402" y="428" width="282" height="184" fill="#E3B346" stroke="#1A232B" stroke-width="3"/>');
-    // Bedroom furniture silhouettes (bed, nightstands, lamps)
-    p.push('<g fill="#F3E8CE" stroke="#9C4624" stroke-width="2">'
-      + '<rect x="206" y="534" width="108" height="52" rx="4"/>'
-      + '<rect x="214" y="514" width="92" height="22" rx="3"/>'
-      + '<rect x="220" y="520" width="36" height="14" rx="4"/><rect x="264" y="520" width="36" height="14" rx="4"/>'
-      + '<rect x="166" y="548" width="34" height="38" rx="2"/><rect x="320" y="548" width="34" height="38" rx="2"/>'
-      + '<polygon points="172,532 194,532 190,514 176,514"/><rect x="181" y="532" width="4" height="16"/>'
-      + '<polygon points="326,532 348,532 344,514 330,514"/><rect x="335" y="532" width="4" height="16"/>'
-      + '</g>');
-    // Hallway/Study silhouettes (wardrobe, desk, attic pull-down ladder)
-    p.push('<g fill="#F3E8CE" stroke="#A67A1E" stroke-width="2">'
-      + '<rect x="418" y="492" width="66" height="106" rx="2"/>'
-      + '<line x1="451" y1="496" x2="451" y2="594" stroke="#A67A1E" stroke-width="2"/>'
-      + '<rect x="498" y="542" width="84" height="12"/><rect x="504" y="554" width="12" height="44"/><rect x="556" y="554" width="22" height="44"/>'
-      + '<rect x="514" y="524" width="8" height="18"/><rect x="524" y="528" width="8" height="14"/>'
-      + '</g>');
-    // Interior pull-down ladder to attic hatch
-    p.push('<g stroke="#1A232B" stroke-width="2.5">'
-      + '<polygon points="586,440 656,434 644,458 594,458" fill="#1F2A33"/>'
-      + '<line x1="628" y1="448" x2="588" y2="604" stroke="#8C542B" stroke-width="6"/>'
-      + '<line x1="654" y1="452" x2="614" y2="606" stroke="#8C542B" stroke-width="6"/>'
-      + '<line x1="622" y1="472" x2="648" y2="476" stroke="#C48952" stroke-width="4"/>'
-      + '<line x1="615" y1="498" x2="641" y2="502" stroke="#C48952" stroke-width="4"/>'
-      + '<line x1="608" y1="524" x2="634" y2="528" stroke="#C48952" stroke-width="4"/>'
-      + '<line x1="601" y1="550" x2="627" y2="554" stroke="#C48952" stroke-width="4"/>'
-      + '<line x1="594" y1="576" x2="620" y2="580" stroke="#C48952" stroke-width="4"/>'
-      + '</g>');
+    p.push('<g fill="#F3E8CE" stroke="#9C4624" stroke-width="2"><rect x="206" y="534" width="108" height="52" rx="4"/><rect x="214" y="514" width="92" height="22" rx="3"/><rect x="166" y="548" width="34" height="38" rx="2"/><rect x="320" y="548" width="34" height="38" rx="2"/></g>');
+    p.push('<g fill="#F3E8CE" stroke="#A67A1E" stroke-width="2"><rect x="418" y="492" width="66" height="106" rx="2"/><rect x="498" y="542" width="84" height="12"/><rect x="504" y="554" width="12" height="44"/><rect x="556" y="554" width="22" height="44"/></g>');
+    p.push('<g><line x1="628" y1="448" x2="588" y2="604" stroke="#8C542B" stroke-width="6"/><line x1="654" y1="452" x2="614" y2="606" stroke="#8C542B" stroke-width="6"/><line x1="615" y1="498" x2="641" y2="502" stroke="#C48952" stroke-width="4"/><line x1="601" y1="550" x2="627" y2="554" stroke="#C48952" stroke-width="4"/></g>');
 
-    // Ground Floor Rooms: Living Room (left, crimson) + Kitchen (right, teal)
     p.push('<rect x="108" y="624" width="282" height="202" fill="#A6322D" stroke="#1A232B" stroke-width="3"/>');
     p.push('<rect x="402" y="624" width="282" height="202" fill="#468079" stroke="#1A232B" stroke-width="3"/>');
-    // Living room furniture (sofa, TV, floor lamp)
-    p.push('<g fill="#F3E8CE" stroke="#75201C" stroke-width="2">'
-      + '<rect x="148" y="726" width="112" height="40" rx="8"/>'
-      + '<rect x="156" y="712" width="96" height="22" rx="6"/>'
-      + '<rect x="144" y="732" width="16" height="34" rx="5"/><rect x="248" y="732" width="16" height="34" rx="5"/>'
-      + '<rect x="282" y="718" width="54" height="44" rx="5"/><rect x="290" y="726" width="32" height="28" rx="3" fill="#A6322D"/>'
-      + '<line x1="302" y1="718" x2="292" y2="700" stroke="#F3E8CE" stroke-width="2.5"/>'
-      + '<line x1="312" y1="718" x2="322" y2="700" stroke="#F3E8CE" stroke-width="2.5"/>'
-      + '<polygon points="348,696 376,696 370,672 354,672"/><rect x="360" y="696" width="4" height="72"/><rect x="350" y="766" width="24" height="5" rx="2"/>'
-      + '</g>');
-    // Kitchen furniture (fridge, cabinets, stove, table)
-    p.push('<g fill="#F3E8CE" stroke="#2D5752" stroke-width="2">'
-      + '<rect x="414" y="676" width="46" height="96" rx="4"/><line x1="416" y1="712" x2="458" y2="712" stroke="#2D5752" stroke-width="2"/>'
-      + '<rect x="472" y="660" width="140" height="34" opacity="0.85"/>'
-      + '<rect x="514" y="708" width="48" height="58" rx="2"/><rect x="522" y="726" width="32" height="22" fill="#468079"/>'
-      + '<rect x="492" y="738" width="90" height="10"/><rect x="500" y="748" width="8" height="30"/><rect x="566" y="748" width="8" height="30"/>'
-      + '</g>');
+    p.push('<g fill="#F3E8CE" stroke="#75201C" stroke-width="2"><rect x="148" y="726" width="112" height="40" rx="8"/><rect x="156" y="712" width="96" height="22" rx="6"/><rect x="282" y="718" width="54" height="44" rx="5"/><rect x="290" y="726" width="32" height="28" rx="3" fill="#A6322D"/><rect x="360" y="696" width="4" height="72"/></g>');
+    p.push('<g fill="#F3E8CE" stroke="#2D5752" stroke-width="2"><rect x="414" y="676" width="46" height="96" rx="4"/><rect x="472" y="660" width="140" height="34" opacity="0.85"/><rect x="514" y="708" width="48" height="58" rx="2"/><rect x="492" y="738" width="90" height="10"/></g>');
 
-    // Below-ground Left: Starting Box (inside house walls!)
     p.push('<rect x="108" y="838" width="282" height="146" fill="#7CAFA9" stroke="#1A232B" stroke-width="3"/>');
     p.push('<rect x="258" y="850" width="120" height="122" rx="10" fill="#F3E8CE"/>');
-    // Vintage Daddy Face inside starting box
-    p.push('<g transform="translate(178 880)">'
-      + '<ellipse cx="0" cy="0" rx="26" ry="31" fill="#F0C09B" stroke="#1A232B" stroke-width="3"/>'
-      + '<path d="M-26 -8 C-28 -36 28 -40 27 -8 C16 -22 -10 -22 -26 -8 Z" fill="#1F2A33" stroke="#1A232B" stroke-width="2.5"/>'
-      + '<circle cx="-9" cy="-4" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="1.8"/><circle cx="-8" cy="-4" r="2" fill="#1A232B"/>'
-      + '<circle cx="9" cy="-4" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="1.8"/><circle cx="10" cy="-4" r="2" fill="#1A232B"/>'
-      + '<path d="M-16 -12 L-4 -11 M4 -11 L16 -13" stroke="#1A232B" stroke-width="3" stroke-linecap="round"/>'
-      + '<path d="M-10 11 Q0 22 12 10 Z" fill="#fff" stroke="#1A232B" stroke-width="2.2"/>'
-      + '</g>');
-    p.push('<text x="180" y="942" text-anchor="middle" font-family="Bungee, sans-serif" font-size="18" fill="#F3E8CE" stroke="#1A232B" stroke-width="4" paint-order="stroke">DADDY'S</text>');
-    p.push('<text x="180" y="965" text-anchor="middle" font-family="Bungee, sans-serif" font-size="18" fill="#F3E8CE" stroke="#1A232B" stroke-width="4" paint-order="stroke">HOME!</text>');
-    // Upward arrow into START HERE
-    p.push('<path d="M158 842 L158 824 L147 824 L158 810 L169 824 L158 824 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.5" stroke-linejoin="round"/>');
+    p.push('<g transform="translate(178 880)"><ellipse cx="0" cy="0" rx="26" ry="31" fill="#F0C09B" stroke="#1A232B" stroke-width="3"/><path d="M-26 -8 C-28 -36 28 -40 27 -8 C16 -22 -10 -22 -26 -8 Z" fill="#1F2A33"/><circle cx="-9" cy="-4" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="1.8"/><circle cx="-8" cy="-4" r="2" fill="#1A232B"/><circle cx="9" cy="-4" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="1.8"/><circle cx="10" cy="-4" r="2" fill="#1A232B"/><path d="M-10 11 Q0 22 12 10 Z" fill="#fff" stroke="#1A232B" stroke-width="2.2"/></g>');
+    p.push('<text x="180" y="942" text-anchor="middle" font-family="Bungee,sans-serif" font-size="18" fill="#F3E8CE" stroke="#1A232B" stroke-width="4" paint-order="stroke">DADDY'S</text>');
+    p.push('<text x="180" y="965" text-anchor="middle" font-family="Bungee,sans-serif" font-size="18" fill="#F3E8CE" stroke="#1A232B" stroke-width="4" paint-order="stroke">HOME!</text>');
+    p.push('<path d="M158 842 L158 824 L147 824 L158 810 L169 824 L158 824 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.5"/>');
 
-    // Below-ground Right: Isolated Pitch-Dark Basement
     p.push('<rect x="402" y="838" width="282" height="146" fill="#141C23" stroke="#1A232B" stroke-width="3"/>');
-    p.push('<g fill="#4F5E6A" stroke="#0C1217" stroke-width="2">'
-      + '<path d="M420 840 V896 H440 M454 840 V876 H520 V840 M570 840 V882 H682 M580 864 H682" fill="none" stroke="#5D6F7D" stroke-width="6"/>'
-      + '<rect x="428" y="892" width="44" height="66" rx="8"/><circle cx="450" cy="912" r="6" fill="#141C23"/>'
-      + '<rect x="488" y="914" width="56" height="42" rx="3"/>'
-      + '<path d="M518 840 V864 L506 874 H542 L530 864 V840" fill="#748694"/>'
-      + '<rect x="606" y="918" width="32" height="46" rx="7"/><rect x="642" y="918" width="32" height="46" rx="7"/>'
-      + '</g>');
-    p.push('<text x="543" y="974" text-anchor="middle" font-family="Cairo, sans-serif" font-weight="900" font-size="16" fill="#F3E8CE" letter-spacing="1">THE BASEMENT</text>');
+    p.push('<g fill="#4F5E6A" stroke="#0C1217" stroke-width="2"><path d="M420 840 V896 H440 M454 840 V876 H520 V840 M570 840 V882 H682" fill="none" stroke="#5D6F7D" stroke-width="6"/><rect x="428" y="892" width="44" height="66" rx="8"/><rect x="488" y="914" width="56" height="42" rx="3"/><rect x="606" y="918" width="32" height="46" rx="7"/><rect x="642" y="918" width="32" height="46" rx="7"/></g>');
+    p.push('<text x="543" y="974" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="900" font-size="16" fill="#F3E8CE">THE BASEMENT</text>');
 
-    // Exterior Escape Ladder (Right Side, flush on grass)
-    p.push('<g>'
-      + '<rect x="716" y="370" width="7" height="624" fill="#C48952" stroke="#1A232B" stroke-width="2.5"/>'
-      + '<rect x="748" y="370" width="7" height="624" fill="#C48952" stroke="#1A232B" stroke-width="2.5"/>');
+    p.push('<g><rect x="716" y="370" width="7" height="624" fill="#C48952" stroke="#1A232B" stroke-width="2.5"/><rect x="748" y="370" width="7" height="624" fill="#C48952" stroke="#1A232B" stroke-width="2.5"/>');
     for (var ly = 384; ly < 984; ly += 22) {
       p.push('<rect x="722" y="' + ly + '" width="27" height="6" fill="#D9A066" stroke="#1A232B" stroke-width="2"/>');
     }
     p.push('</g>');
 
-    // Open Skylight Window frame & swung-up glass lid (above the track so path is unbroken!)
-    p.push('<g>'
-      + '<polygon points="518,220 578,164 606,174 550,232" fill="#A6CED1" stroke="#1A232B" stroke-width="3" stroke-linejoin="round"/>'
-      + '<polygon points="528,216 575,172 594,178 548,224" fill="#D9EEF0" stroke="#1A232B" stroke-width="1.5"/>'
-      + '<polygon points="516,222 574,268 588,262 530,214" fill="#E6D7B6" stroke="#1A232B" stroke-width="3" stroke-linejoin="round"/>'
-      + '</g>');
+    p.push('<g><polygon points="518,220 578,164 606,174 550,232" fill="#A6CED1" stroke="#1A232B" stroke-width="3"/><polygon points="516,222 574,268 588,262 530,214" fill="#E6D7B6" stroke="#1A232B" stroke-width="3"/></g>');
 
-    // Continuous outer ribbon path backdrop
     var pathStr = 'M ' + RAW_PTS[0].x.toFixed(1) + ' ' + RAW_PTS[0].y.toFixed(1);
     for (var ri = 1; ri < RAW_PTS.length; ri += 3) {
       pathStr += ' L ' + RAW_PTS[ri].x.toFixed(1) + ' ' + RAW_PTS[ri].y.toFixed(1);
     }
     var lastP = RAW_PTS[RAW_PTS.length - 1];
     pathStr += ' L ' + lastP.x.toFixed(1) + ' ' + lastP.y.toFixed(1);
-    p.push('<path d="' + pathStr + '" fill="none" stroke="#1A232B" stroke-width="40" stroke-linecap="butt" stroke-linejoin="round"/>');
-    p.push('<path d="' + pathStr + '" fill="none" stroke="#F3E8CE" stroke-width="35" stroke-linecap="butt" stroke-linejoin="round"/>');
+    p.push('<path d="' + pathStr + '" fill="none" stroke="#1A232B" stroke-width="40" stroke-linejoin="round"/>');
+    p.push('<path d="' + pathStr + '" fill="none" stroke="#F3E8CE" stroke-width="35" stroke-linejoin="round"/>');
 
-    // Individual 90 segmented tiles
     var hw = 16;
     for (var ti = 0; ti < TILES.length; ti++) {
       var t = TILES[ti];
-      var effType = (!reverseEnabled && ti === REVERSE_INDEX) ? 'teal' : t.type;
+      var eff = (!reverseEnabled && ti === REVERSE_INDEX) ? 'teal' : t.type;
       var fill = '#4E8880';
-      if (effType === 'red') fill = '#BA3932';
-      else if (effType === 'hazard') fill = '#1F2A33';
-      else if (effType === 'start') fill = '#F3E8CE';
-      else if (effType === 'finish') fill = '#4E8880';
-      else if (effType === 'key' || effType === 'question' || effType === 'reverse') fill = (ti % 2 === 0 ? '#4E8880' : '#BA3932');
-
+      if (eff === 'red') fill = '#BA3932';
+      else if (eff === 'hazard') fill = '#1F2A33';
+      else if (eff === 'start') fill = '#F3E8CE';
+      else if (eff === 'key' || eff === 'question' || eff === 'reverse') fill = (ti % 2 === 0 ? '#4E8880' : '#BA3932');
       var a = t.s0, b = t.s1;
       var poly = (a.x + a.nx * hw).toFixed(1) + ',' + (a.y + a.ny * hw).toFixed(1) + ' '
         + (b.x + b.nx * hw).toFixed(1) + ',' + (b.y + b.ny * hw).toFixed(1) + ' '
         + (b.x - b.nx * hw).toFixed(1) + ',' + (b.y - b.ny * hw).toFixed(1) + ' '
         + (a.x - a.nx * hw).toFixed(1) + ',' + (a.y - a.ny * hw).toFixed(1);
-      p.push('<polygon points="' + poly + '" fill="' + fill + '" stroke="#1A232B" stroke-width="2.2" stroke-linejoin="round"/>');
+      p.push('<polygon points="' + poly + '" fill="' + fill + '" stroke="#1A232B" stroke-width="2.2"/>');
     }
 
-    // Special icons on top of tiles (START HERE, ! hazards, oversized Key / ? / Reverse medallions)
     for (var si = 0; si < TILES.length; si++) {
       var st = TILES[si];
       var sType = (!reverseEnabled && si === REVERSE_INDEX) ? 'teal' : st.type;
-      var cx = st.px.toFixed(1);
-      var cy = st.py.toFixed(1);
-
+      var cx = st.px.toFixed(1), cy = st.py.toFixed(1);
       if (sType === 'start') {
         p.push('<rect x="' + (st.px - 22).toFixed(1) + '" y="' + (st.py - 18).toFixed(1) + '" width="44" height="36" rx="4" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.6"/>');
         p.push('<text x="' + cx + '" y="' + (st.py - 3).toFixed(1) + '" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="900" font-size="10.5" fill="#1A232B">START</text>');
@@ -1314,179 +826,50 @@
       } else if (sType === 'hazard') {
         p.push('<text x="' + cx + '" y="' + (st.py + 9).toFixed(1) + '" text-anchor="middle" font-family="Bungee,sans-serif" font-size="24" fill="#F3E8CE">!</text>');
       } else if (sType === 'question') {
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="21" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.8"/>');
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="17.5" fill="#7B6195" stroke="#1A232B" stroke-width="2"/>');
-        p.push('<text x="' + cx + '" y="' + (st.py + 8.5).toFixed(1) + '" text-anchor="middle" font-family="Bungee,sans-serif" font-size="23" fill="#F3E8CE">?</text>');
+        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="21" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.8"/><circle cx="' + cx + '" cy="' + cy + '" r="17.5" fill="#7B6195" stroke="#1A232B" stroke-width="2"/><text x="' + cx + '" y="' + (st.py + 8.5).toFixed(1) + '" text-anchor="middle" font-family="Bungee,sans-serif" font-size="23" fill="#F3E8CE">?</text>');
       } else if (sType === 'key') {
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="21" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.8"/>');
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="17.5" fill="#E8B944" stroke="#1A232B" stroke-width="2"/>');
-        p.push('<g transform="translate(' + cx + ' ' + cy + ') rotate(-42)">'
-          + '<circle cx="-7" cy="0" r="5" fill="none" stroke="#1A232B" stroke-width="3"/>'
-          + '<line x1="-2" y1="0" x2="11" y2="0" stroke="#1A232B" stroke-width="3" stroke-linecap="round"/>'
-          + '<line x1="6" y1="0" x2="6" y2="5" stroke="#1A232B" stroke-width="2.5"/>'
-          + '<line x1="10" y1="0" x2="10" y2="4" stroke="#1A232B" stroke-width="2.5"/>'
-          + '</g>');
+        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="21" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.8"/><circle cx="' + cx + '" cy="' + cy + '" r="17.5" fill="#E8B944" stroke="#1A232B" stroke-width="2"/><g transform="translate(' + cx + ' ' + cy + ') rotate(-42)"><circle cx="-7" cy="0" r="5" fill="none" stroke="#1A232B" stroke-width="3"/><line x1="-2" y1="0" x2="11" y2="0" stroke="#1A232B" stroke-width="3" stroke-linecap="round"/><line x1="6" y1="0" x2="6" y2="5" stroke="#1A232B" stroke-width="2.5"/><line x1="10" y1="0" x2="10" y2="4" stroke="#1A232B" stroke-width="2.5"/></g>');
       } else if (sType === 'reverse') {
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="21" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.8"/>');
-        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="17.5" fill="#3E779A" stroke="#1A232B" stroke-width="2"/>');
-        p.push('<g transform="translate(' + cx + ' ' + cy + ')">'
-          + '<path d="M9 0 A9 9 0 1 1 4 -7.8" fill="none" stroke="#F3E8CE" stroke-width="3.2" stroke-linecap="round"/>'
-          + '<polygon points="2,-12 9,-7 1,-3" fill="#F3E8CE"/>'
-          + '</g>');
+        p.push('<circle cx="' + cx + '" cy="' + cy + '" r="21" fill="#F3E8CE" stroke="#1A232B" stroke-width="2.8"/><circle cx="' + cx + '" cy="' + cy + '" r="17.5" fill="#3E779A" stroke="#1A232B" stroke-width="2"/><g transform="translate(' + cx + ' ' + cy + ')"><path d="M9 0 A9 9 0 1 1 4 -7.8" fill="none" stroke="#F3E8CE" stroke-width="3.2" stroke-linecap="round"/><polygon points="2,-12 9,-7 1,-3" fill="#F3E8CE"/></g>');
       }
     }
-
-    // Subtle vintage frame grain overlay
-    p.push('<rect width="800" height="1060" fill="none" stroke="#F3E8CE" stroke-width="10"/>');
-
     svg.innerHTML = p.join('');
   }
 
-  /* =========================================================
-     4. RETRO CARD ILLUSTRATIONS & DECKS
-     ========================================================= */
   function cardArtSvg(kind) {
-    function wrap(bgColor, inner) {
-      return '<svg viewBox="0 0 280 210" xmlns="http://www.w3.org/2000/svg"><rect width="280" height="210" fill="' + bgColor + '"/>' + inner + '</svg>';
-    }
-    if (kind === 'daddy_call') {
-      return wrap('#BA3932',
-        '<rect x="20" y="25" width="70" height="185" fill="#8E2520" stroke="#1A232B" stroke-width="4"/>'
-        + '<rect x="190" y="20" width="75" height="190" fill="#A5312B" stroke="#1A232B" stroke-width="4"/>'
-        + '<path d="M180 78 Q195 100 180 122 M195 66 Q216 100 195 134" stroke="#F3E8CE" stroke-width="4" fill="none" stroke-linecap="round"/>'
-        + '<path d="M72 210 C72 155, 178 155, 178 210 Z" fill="#4E8880" stroke="#1A232B" stroke-width="4"/>'
-        + '<ellipse cx="126" cy="100" rx="34" ry="40" fill="#F0C09B" stroke="#1A232B" stroke-width="4"/>'
-        + '<path d="M90 92 C88 55, 162 48, 160 88 C148 70, 118 68, 102 80 Z" fill="#1F2A33" stroke="#1A232B" stroke-width="3"/>'
-        + '<circle cx="115" cy="96" r="5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="116" cy="96" r="2.2" fill="#1A232B"/>'
-        + '<circle cx="139" cy="96" r="5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="140" cy="96" r="2.2" fill="#1A232B"/>'
-        + '<ellipse cx="130" cy="118" rx="13" ry="11" fill="#8E2520" stroke="#1A232B" stroke-width="3"/>'
-        + '<path d="M150 116 Q172 108 164 132 Q156 144 146 132 Z" fill="#F0C09B" stroke="#1A232B" stroke-width="3"/>'
-      );
-    }
-    if (kind === 'key') {
-      return wrap('#4E8880',
-        '<rect x="0" y="130" width="280" height="80" fill="#35625C"/>'
-        + '<path d="M35 190 L130 135 L250 175 L155 205 Z" fill="#C95F3A" stroke="#1A232B" stroke-width="3.5"/>'
-        + '<g transform="translate(140 82) rotate(-25)">'
-        + '<circle cx="-38" cy="0" r="22" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>'
-        + '<circle cx="-38" cy="0" r="9" fill="#4E8880" stroke="#1A232B" stroke-width="3"/>'
-        + '<rect x="-16" y="-6" width="66" height="12" rx="3" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>'
-        + '<rect x="28" y="6" width="9" height="18" rx="2" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>'
-        + '<rect x="41" y="6" width="9" height="13" rx="2" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>'
-        + '</g>'
-      );
-    }
-    if (kind === 'hide') {
-      return wrap('#E8B944',
-        '<rect x="45" y="18" width="190" height="192" fill="#F3E8CE" stroke="#1A232B" stroke-width="4"/>'
-        + '<rect x="52" y="25" width="76" height="180" fill="#EADBB7" stroke="#1A232B" stroke-width="3"/>'
-        + '<rect x="132" y="25" width="96" height="180" fill="#2C3B47" stroke="#1A232B" stroke-width="3"/>'
-        + '<circle cx="156" cy="96" r="24" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/>'
-        + '<path d="M133 88 C134 65, 178 65, 180 88 C166 76, 146 77, 133 88 Z" fill="#5A3921" stroke="#1A232B" stroke-width="2.5"/>'
-        + '<circle cx="148" cy="94" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="146" cy="94" r="2" fill="#1A232B"/>'
-        + '<circle cx="164" cy="94" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="162" cy="94" r="2" fill="#1A232B"/>'
-        + '<rect x="152" y="103" width="9" height="24" rx="4.5" fill="#F0C09B" stroke="#1A232B" stroke-width="2.5"/>'
-        + '<rect x="176" y="25" width="52" height="180" fill="#EADBB7" stroke="#1A232B" stroke-width="3"/>'
-      );
-    }
-    if (kind === 'spider') {
-      return wrap('#1F2A33',
-        '<path d="M0 0 L80 65 M280 0 L200 75" stroke="#5A6C7A" stroke-width="2"/>'
-        + '<path d="M165 0 V78" stroke="#F3E8CE" stroke-width="2.5"/>'
-        + '<g transform="translate(165 92)">'
-        + '<path d="M-20 -6 Q-45 -30 -55 -6 M-22 2 Q-52 -4 -58 18 M-18 12 Q-46 28 -44 46 M20 -6 Q45 -30 55 -6 M22 2 Q52 -4 58 18 M18 12 Q46 28 44 46" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>'
-        + '<ellipse cx="0" cy="4" rx="22" ry="18" fill="#111" stroke="#F3E8CE" stroke-width="2"/>'
-        + '<circle cx="-7" cy="2" r="4.5" fill="#fff"/><circle cx="-7" cy="2" r="2" fill="#BA3932"/>'
-        + '<circle cx="7" cy="2" r="4.5" fill="#fff"/><circle cx="7" cy="2" r="2" fill="#BA3932"/>'
-        + '</g>'
-        + '<circle cx="78" cy="118" r="24" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/>'
-        + '<path d="M53 108 C54 78, 96 78, 102 106 C90 95, 68 95, 53 108 Z" fill="#1A232B"/>'
-        + '<ellipse cx="83" cy="127" rx="9" ry="7" fill="#8E2520" stroke="#1A232B" stroke-width="2"/>'
-      );
-    }
-    if (kind === 'run') {
-      return wrap('#4E8880',
-        '<path d="M20 65 H110 M10 100 H90 M30 135 H100" stroke="#F3E8CE" stroke-width="5" stroke-linecap="round" opacity="0.65"/>'
-        + '<rect x="0" y="168" width="280" height="42" fill="#35625C"/>'
-        + '<g transform="translate(155 104)">'
-        + '<circle cx="14" cy="-42" r="21" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/>'
-        + '<path d="M-14 -16 L24 -12 L10 30 L-24 22 Z" fill="#C95F3A" stroke="#1A232B" stroke-width="3.5"/>'
-        + '<path d="M-22 22 L-46 58 M6 26 L44 52" stroke="#1F2A33" stroke-width="11" stroke-linecap="round"/>'
-        + '</g>'
-        + '<path d="M220 96 L252 96 M240 84 L254 96 L240 108" stroke="#E8B944" stroke-width="5" fill="none" stroke-linecap="round"/>'
-      );
-    }
-    if (kind === 'basement') {
-      return wrap('#162028',
-        '<rect x="20" y="45" width="240" height="14" fill="#526470" stroke="#111" stroke-width="3"/>'
-        + '<circle cx="140" cy="108" r="46" fill="#2A3A47" stroke="#BA3932" stroke-width="6"/>'
-        + '<rect x="115" y="102" width="50" height="34" rx="5" fill="#E8B944" stroke="#1A232B" stroke-width="3.5"/>'
-        + '<path d="M126 102 V88 C126 74, 154 74, 154 88 V102" fill="none" stroke="#E8B944" stroke-width="6"/>'
-        + '<circle cx="140" cy="117" r="5" fill="#1A232B"/>'
-      );
-    }
-    if (kind === 'reverse') {
-      return wrap('#3E779A',
-        '<circle cx="140" cy="105" r="70" fill="#2B5671" stroke="#1A232B" stroke-width="4"/>'
-        + '<path d="M180 105 A40 40 0 1 1 162 72" fill="none" stroke="#F3E8CE" stroke-width="14" stroke-linecap="round"/>'
-        + '<path d="M146 52 L175 74 L144 88 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="3" stroke-linejoin="round"/>'
-      );
-    }
-    if (kind === 'swap') {
-      return wrap('#7B6195',
-        '<circle cx="85" cy="108" r="32" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>'
-        + '<circle cx="195" cy="108" r="32" fill="#C95F3A" stroke="#1A232B" stroke-width="4"/>'
-        + '<path d="M98 62 Q140 30 182 62 M182 154 Q140 186 98 154" fill="none" stroke="#F3E8CE" stroke-width="7" stroke-linecap="round"/>'
-      );
-    }
-    if (kind === 'flashlight') {
-      return wrap('#1F2A33',
-        '<polygon points="105,104 280,25 280,185" fill="#FFF0A8" opacity="0.9"/>'
-        + '<rect x="28" y="88" width="76" height="32" rx="6" fill="#BA3932" stroke="#1A232B" stroke-width="4"/>'
-        + '<rect x="92" y="80" width="24" height="48" rx="4" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>'
-      );
-    }
-    if (kind === 'roof_slip') {
-      return wrap('#7BAEB2',
-        '<polygon points="0,120 280,210 0,210" fill="#2A3A47" stroke="#1A232B" stroke-width="4"/>'
-        + '<g transform="translate(155 100) rotate(-32)"><rect x="-26" y="-12" width="52" height="24" rx="10" fill="#E8B944" stroke="#1A232B" stroke-width="3.5"/></g>'
-      );
-    }
-    return wrap('#C95F3A',
-      '<rect x="65" y="78" width="150" height="104" rx="4" fill="#C48952" stroke="#1A232B" stroke-width="4"/>'
-      + '<path d="M125 110 L155 140 M155 110 L125 140" stroke="#BA3932" stroke-width="8" stroke-linecap="round"/>'
-    );
+    function wrap(bg, inner) { return '<svg viewBox="0 0 280 210"><rect width="280" height="210" fill="' + bg + '"/>' + inner + '</svg>'; }
+    if (kind === 'daddy_call') return wrap('#BA3932', '<path d="M72 210 C72 155 178 155 178 210 Z" fill="#4E8880" stroke="#1A232B" stroke-width="4"/><ellipse cx="126" cy="100" rx="34" ry="40" fill="#F0C09B" stroke="#1A232B" stroke-width="4"/><path d="M90 92 C88 55 162 48 160 88 C148 70 118 68 102 80 Z" fill="#1F2A33"/><circle cx="115" cy="96" r="5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="139" cy="96" r="5" fill="#fff" stroke="#1A232B" stroke-width="2"/><ellipse cx="130" cy="118" rx="13" ry="11" fill="#8E2520" stroke="#1A232B" stroke-width="3"/><path d="M182 78 Q197 100 182 122 M197 66 Q218 100 197 134" stroke="#F3E8CE" stroke-width="4" fill="none" stroke-linecap="round"/>');
+    if (kind === 'key') return wrap('#4E8880', '<g transform="translate(140 105) rotate(-25)"><circle cx="-38" cy="0" r="24" fill="#E8B944" stroke="#1A232B" stroke-width="4"/><circle cx="-38" cy="0" r="9" fill="#4E8880" stroke="#1A232B" stroke-width="3"/><rect x="-14" y="-6" width="68" height="12" rx="3" fill="#E8B944" stroke="#1A232B" stroke-width="4"/><rect x="30" y="6" width="10" height="18" fill="#E8B944" stroke="#1A232B" stroke-width="3"/><rect x="44" y="6" width="10" height="13" fill="#E8B944" stroke="#1A232B" stroke-width="3"/></g>');
+    if (kind === 'hide') return wrap('#E8B944', '<rect x="55" y="20" width="170" height="188" fill="#F3E8CE" stroke="#1A232B" stroke-width="4"/><rect x="128" y="26" width="90" height="176" fill="#2C3B47" stroke="#1A232B" stroke-width="3"/><circle cx="155" cy="98" r="24" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/><circle cx="147" cy="96" r="4" fill="#1A232B"/><circle cx="163" cy="96" r="4" fill="#1A232B"/><rect x="151" y="105" width="9" height="24" rx="4.5" fill="#F0C09B" stroke="#1A232B" stroke-width="2.5"/>');
+    if (kind === 'spider') return wrap('#1F2A33', '<path d="M165 0 V78" stroke="#F3E8CE" stroke-width="2.5"/><g transform="translate(165 95)"><path d="M-20 -6 Q-45 -30 -55 -6 M-22 2 Q-52 -4 -58 18 M20 -6 Q45 -30 55 -6 M22 2 Q52 -4 58 18" fill="none" stroke="#111" stroke-width="5"/><ellipse cx="0" cy="4" rx="22" ry="18" fill="#111" stroke="#F3E8CE" stroke-width="2"/><circle cx="-7" cy="2" r="4" fill="#fff"/><circle cx="7" cy="2" r="4" fill="#fff"/></g><circle cx="78" cy="118" r="24" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/><ellipse cx="83" cy="127" rx="9" ry="7" fill="#8E2520"/>');
+    if (kind === 'basement') return wrap('#162028', '<circle cx="140" cy="108" r="48" fill="#2A3A47" stroke="#BA3932" stroke-width="6"/><rect x="115" y="102" width="50" height="34" rx="5" fill="#E8B944" stroke="#1A232B" stroke-width="3.5"/><path d="M126 102 V86 C126 72 154 72 154 86 V102" fill="none" stroke="#E8B944" stroke-width="6"/>');
+    if (kind === 'reverse') return wrap('#3E779A', '<circle cx="140" cy="105" r="68" fill="#2B5671" stroke="#1A232B" stroke-width="4"/><path d="M180 105 A40 40 0 1 1 162 72" fill="none" stroke="#F3E8CE" stroke-width="14" stroke-linecap="round"/><polygon points="146,52 175,74 144,88" fill="#F3E8CE"/>');
+    if (kind === 'run') return wrap('#4E8880', '<path d="M35 80 H120 M25 110 H105 M45 140 H115" stroke="#F3E8CE" stroke-width="5" stroke-linecap="round"/><path d="M150 105 H240 M220 82 L245 105 L220 128" fill="none" stroke="#E8B944" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>');
+    return wrap('#7B6195', '<circle cx="140" cy="105" r="56" fill="#E8B944" stroke="#1A232B" stroke-width="5"/><text x="140" y="128" font-size="72" text-anchor="middle" font-weight="900" fill="#1A232B">?</text>');
   }
 
   var QUESTION_DECK = [
-    { kind:'good', art:'key', badge:'🔑', title:'مفتاح احتياطي!', flavor:'لقيت مفتاحاً قديماً تحت السجادة!', effect:'خذ مفتاحاً للعلية فوراً (وإذا معك مفتاح، تقدّم 3 خانات)!', fn:'spareKey' },
+    { kind:'good', art:'key', badge:'🔑', title:'مفتاح احتياطي!', flavor:'لقيت مفتاحاً قديماً تحت السجادة!', effect:'خذ مفتاحاً للعلية فوراً (أو تقدّم 3 خانات)!', fn:'spareKey' },
     { kind:'ev', art:'daddy_call', badge:'؟', title:'بابا ينادي!', flavor:'سمعت صوته من الصالة: «مين هنا؟!»', effect:'ارجع 3 خانات للخلف للاختباء!', fn:'back3' },
     { kind:'good', art:'run', badge:'؟', title:'خطوات سريعة!', flavor:'الممر فاضي تماماً.. اركض!', effect:'تقدّم 4 خانات للأمام فوراً!', fn:'fwd4' },
-    { kind:'ev', art:'box', badge:'؟', title:'صرير الخشب!', flavor:'دعست على لوح خشب طلع صوت عالي!', effect:'قف مكانك دوراً واحداً حتى يهدأ الوضع.', fn:'skip1' },
+    { kind:'ev', art:'box', badge:'؟', title:'صرير الخشب!', flavor:'دعست على لوح خشب طلع صوت عالي!', effect:'قف مكانك دوراً واحداً.', fn:'skip1' },
     { kind:'ev', art:'daddy_call', badge:'؟', title:'تفتيش مفاجئ!', flavor:'بابا يتفقد الغرف الآن!', effect:'جميع اللاعبين يرجعون خانتين للخلف!', fn:'allBack2' },
-    { kind:'good', art:'hide', badge:'🛡', title:'تخفي عبقري!', flavor:'دخلت الدولاب واختفيت عن الأنظار!', effect:'تحصل على درع يحميك من العقوبة القادمة!', fn:'shield' },
-    { kind:'hazard', art:'basement', badge:'!', title:'المروحة طاحت!', flavor:'تسببت في كارثة وصوت ضخم!', effect:'تذهب مباشرةً إلى القبو (تخرج برقم زوجي)!', fn:'toBasement' },
+    { kind:'good', art:'hide', badge:'🛡', title:'تخفي عبقري!', flavor:'دخلت الدولاب واختفيت عن الأنظار!', effect:'درع يحميك من العقوبة القادمة!', fn:'shield' },
+    { kind:'hazard', art:'basement', badge:'!', title:'المروحة طاحت!', flavor:'تسببت في كارثة وصوت ضخم!', effect:'اذهب إلى القبو (تخرج برقم زوجي)!', fn:'toBasement' },
     { kind:'ev', art:'reverse', badge:'↺', title:'لخبطة طريق!', flavor:'الظلام دوّخك وضيعت الاتجاه!', effect:'رميتك القادمة ستكون بالعكس للخلف!', fn:'reverse' },
     { kind:'ev', art:'swap', badge:'؟', title:'تبديل أدوار!', flavor:'الكل يركض في كل اتجاه!', effect:'بدّل مكانك مع اللاعب الذي يسبقك مباشرةً!', fn:'swapAhead' },
-    { kind:'good', art:'run', badge:'؟', title:'فرصة ذهبية!', flavor:'بابا دخل المطبخ وترك الممر!', effect:'تقدّم خانتين وارمِ النرد مجدداً!', fn:'fwd2Roll' },
-    { kind:'ev', art:'daddy_call', badge:'؟', title:'همس خافت', flavor:'سمعت حركة قريبة عند الدرج!', effect:'ارجع خانتين للخلف بهدوء.', fn:'back2' },
-    { kind:'good', art:'flashlight', badge:'؟', title:'نور في الظلام!', flavor:'تعرّفت على الطريق المختصر!', effect:'تقدّم 3 خانات للأمام!', fn:'fwd3' }
+    { kind:'good', art:'run', badge:'؟', title:'فرصة ذهبية!', flavor:'بابا دخل المطبخ وترك الممر!', effect:'تقدّم خانتين وارمِ النرد مجدداً!', fn:'fwd2Roll' }
   ];
 
   var HAZARD_DECK = [
     { kind:'hazard', art:'spider', badge:'!', title:'عنكبوت ضخم!', flavor:'هبط فجأة أمام وجهك في ظلام العلية!', effect:'ارجع 5 خانات للخلف من الخوف!', fn:'back5' },
-    { kind:'hazard', art:'box', badge:'!', title:'صندوق مكسور!', flavor:'تعثرت بكراتين قديمة فوق بعضها!', effect:'تفقد دورك القادم.', fn:'skip1' },
+    { kind:'hazard', art:'box', badge:'!', title:'صندوق مكسور!', flavor:'تعثرت بكراتين قديمة!', effect:'تفقد دورك القادم.', fn:'skip1' },
     { kind:'hazard', art:'basement', badge:'!', title:'سقوط للقبو!', flavor:'انفتح باب أرضي وسقطت في العتمة!', effect:'تذهب إلى القبو (اخرج برقم زوجي)!', fn:'toBasement' },
-    { kind:'good', art:'flashlight', badge:'!', title:'كشاف قديم!', flavor:'وسط الخطر لقيت كشافاً شغّالاً!', effect:'تقدّم 3 خانات للأمام!', fn:'fwd3' },
-    { kind:'hazard', art:'roof_slip', badge:'!', title:'انزلاق خطير!', flavor:'السقف مائل وزلقت رجلك بقوة!', effect:'ارجع 6 خانات للخلف!', fn:'back6' },
-    { kind:'hazard', art:'daddy_call', badge:'!', title:'صوت بابا قريب!', flavor:'يقترب من سلم العلية الآن!', effect:'ارجع 4 خانات للخلف فوراً!', fn:'back4' },
-    { kind:'hazard', art:'reverse', badge:'↺', title:'دوّامة غبار!', flavor:'الغبار لف حولك وفقدت توازنك!', effect:'رميتك القادمة بالعكس للخلف!', fn:'reverse' },
-    { kind:'hazard', art:'box', badge:'!', title:'لوح خشب مهزوز!', flavor:'سمع البيت كله صوت الدعسة!', effect:'ارجع 3 خانات وقف مكانك دوراً!', fn:'back3Skip' }
+    { kind:'good', art:'run', badge:'!', title:'كشاف قديم!', flavor:'وسط الخطر لقيت كشافاً شغّالاً!', effect:'تقدّم 3 خانات للأمام!', fn:'fwd3' },
+    { kind:'hazard', art:'daddy_call', badge:'!', title:'انزلاق خطير!', flavor:'السقف مائل وزلقت رجلك بقوة!', effect:'ارجع 6 خانات للخلف!', fn:'back6' },
+    { kind:'hazard', art:'reverse', badge:'↺', title:'دوّامة غبار!', flavor:'الغبار لف حولك وفقدت توازنك!', effect:'رميتك القادمة بالعكس للخلف!', fn:'reverse' }
   ];
 
-  /* =========================================================
-     5. SOUND SYNTH (Web Audio API)
-     ========================================================= */
   var audioCtx = null;
   function tone(freq, dur, type, vol, delay) {
     if (!state.settings.sound) return;
@@ -1497,31 +880,26 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
       var t = audioCtx.currentTime + (delay || 0);
       var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
+      var g = audioCtx.createGain();
       osc.type = type || 'triangle';
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(vol || 0.08, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.08));
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + (dur || 0.08) + 0.01);
+      g.gain.setValueAtTime(vol || 0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.08));
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + (dur || 0.08) + 0.01);
     } catch (e) {}
   }
   var sfx = {
-    hop: function () { tone(380 + Math.random() * 140, 0.06, 'triangle', 0.07, 0); },
-    roll: function () { [200, 260, 310, 240, 380].forEach(function (f, i) { tone(f, 0.05, 'square', 0.04, i * 0.06); }); },
-    key: function () { tone(523, 0.09, 'triangle', 0.1, 0); tone(659, 0.09, 'triangle', 0.1, 0.09); tone(784, 0.18, 'triangle', 0.11, 0.18); },
-    good: function () { tone(440, 0.08, 'triangle', 0.09, 0); tone(554, 0.08, 'triangle', 0.09, 0.08); tone(659, 0.16, 'triangle', 0.1, 0.16); },
-    bad: function () { tone(240, 0.14, 'sawtooth', 0.07, 0); tone(175, 0.22, 'sawtooth', 0.07, 0.14); },
+    hop: function () { tone(400 + Math.random() * 120, 0.05, 'triangle', 0.07, 0); },
+    roll: function () { [220, 280, 340, 260, 400].forEach(function (f, i) { tone(f, 0.05, 'square', 0.04, i * 0.05); }); },
+    key: function () { tone(523, 0.08, 'triangle', 0.1, 0); tone(659, 0.08, 'triangle', 0.1, 0.08); tone(784, 0.16, 'triangle', 0.11, 0.16); },
+    good: function () { tone(440, 0.08, 'triangle', 0.09, 0); tone(659, 0.14, 'triangle', 0.1, 0.09); },
+    bad: function () { tone(240, 0.12, 'sawtooth', 0.07, 0); tone(175, 0.2, 'sawtooth', 0.07, 0.12); },
     card: function () { tone(330, 0.06, 'triangle', 0.07, 0); tone(495, 0.08, 'triangle', 0.08, 0.05); },
-    win: function () { [523, 659, 784, 1046, 784, 1046].forEach(function (f, i) { tone(f, i === 5 ? 0.38 : 0.12, 'triangle', 0.12, i * 0.11); }); }
+    win: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.12, i * 0.11); }); }
   };
 
-  /* =========================================================
-     6. GAME STATE & HELPERS
-     ========================================================= */
-  var SAVE_KEY = 'daddys_home_90_v2';
+  var SAVE_KEY = 'daddys_home_90_v3';
   var setupCount = 4;
   var setupPlayers = [
     { name: 'لاعب 1', tokenId: 'newspaper' },
@@ -1533,44 +911,24 @@
   ];
 
   var state = {
-    started: false,
-    players: [],
-    turn: 0,
-    turnsPlayed: 0,
-    cardsDrawn: 0,
-    keysOnBoard: KEY_INDICES.slice(),
-    hatchOpen: false,
-    log: [],
-    lastDie: 1,
-    winnerId: null,
+    started: false, players: [], turn: 0, turnsPlayed: 0, cardsDrawn: 0,
+    keysOnBoard: KEY_INDICES.slice(), hatchOpen: false, log: [], lastDie: 1, winnerId: null,
     settings: { keyRule: 'each', reverseTile: true, atticDanger: true, sound: true }
   };
-
   var undoStack = [];
   var isBusy = false;
 
-  function esc(str) {
-    return String(str).replace(/[&<>"']/g, function (m) {
-      if (m === '&') return '&';
-      if (m === '<') return '<';
-      if (m === '>') return '>';
-      if (m === '"') return '"';
-      return ''';
-    });
+  function esc(s) {
+    return String(s).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
   }
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function getToken(id) {
     for (var i = 0; i < TOKENS.length; i++) if (TOKENS[i].id === id) return TOKENS[i];
     return TOKENS[0];
   }
   function getTileType(idx) {
-    var t = TILES[idx];
-    if (!state.settings.reverseTile && idx === REVERSE_INDEX) return 'teal';
-    return t.type;
+    return (!state.settings.reverseTile && idx === REVERSE_INDEX) ? 'teal' : TILES[idx].type;
   }
-  function saveGame() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
-  }
+  function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
   function pushUndo() {
     undoStack.push(JSON.stringify(state));
     if (undoStack.length > 10) undoStack.shift();
@@ -1578,23 +936,17 @@
   }
   function addLog(text, cls) {
     state.log.unshift({ text: text, cls: cls || '' });
-    if (state.log.length > 35) state.log.pop();
+    if (state.log.length > 30) state.log.pop();
   }
+  function isHatchUnlocked(p) { return p.hasKey || (state.settings.keyRule === 'first' && state.hatchOpen); }
 
-  /* =========================================================
-     7. SETUP SCREEN
-     ========================================================= */
   function ensureUniqueTokens() {
     var used = {};
     for (var i = 0; i < setupCount; i++) {
       var tid = setupPlayers[i].tokenId;
       if (used[tid]) {
         for (var j = 0; j < TOKENS.length; j++) {
-          if (!used[TOKENS[j].id]) {
-            setupPlayers[i].tokenId = TOKENS[j].id;
-            tid = TOKENS[j].id;
-            break;
-          }
+          if (!used[TOKENS[j].id]) { setupPlayers[i].tokenId = TOKENS[j].id; tid = TOKENS[j].id; break; }
         }
       }
       used[tid] = true;
@@ -1609,12 +961,8 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'pill' + (setupCount === num ? ' active' : '');
-        b.textContent = num;
-        b.addEventListener('click', function () {
-          setupCount = num;
-          ensureUniqueTokens();
-          renderSetup();
-        });
+        b.textContent = String(num);
+        b.onclick = function () { setupCount = num; ensureUniqueTokens(); renderSetup(); };
         pills.appendChild(b);
       })(n);
     }
@@ -1630,7 +978,6 @@
         var tok = getToken(p.tokenId);
         var card = document.createElement('div');
         card.className = 'player-setup-card';
-
         var head = document.createElement('div');
         head.className = 'player-setup-head';
         head.innerHTML = '<div class="p-num" style="background:' + tok.color + '">' + (idx + 1) + '</div>';
@@ -1639,8 +986,7 @@
         input.className = 'p-input';
         input.maxLength = 16;
         input.value = p.name;
-        input.placeholder = 'اسم اللاعب ' + (idx + 1);
-        input.addEventListener('input', function () { p.name = input.value; });
+        input.oninput = function () { p.name = input.value; };
         head.appendChild(input);
         card.appendChild(head);
 
@@ -1655,10 +1001,7 @@
             opt.className = 'token-opt' + (isSel ? ' selected' : '') + (isTaken ? ' taken' : '');
             opt.disabled = isTaken;
             opt.innerHTML = t.svg() + '<span>' + esc(t.name) + '</span>';
-            opt.addEventListener('click', function () {
-              p.tokenId = t.id;
-              renderSetup();
-            });
+            opt.onclick = function () { p.tokenId = t.id; renderSetup(); };
             picker.appendChild(opt);
           })(TOKENS[k]);
         }
@@ -1679,35 +1022,20 @@
   }
 
   function startNewGame() {
-    var playersArr = [];
+    var arr = [];
     for (var i = 0; i < setupCount; i++) {
       var sp = setupPlayers[i];
-      playersArr.push({
-        id: i,
-        name: (sp.name || '').trim() || ('لاعب ' + (i + 1)),
-        tokenId: sp.tokenId,
-        pos: 0,
-        hasKey: false,
-        shield: false,
-        reversed: false,
-        skipNext: false,
-        inBasement: false,
-        savedPos: 0,
-        blockedAtHatch: false,
-        finished: false
+      arr.push({
+        id: i, name: (sp.name || '').trim() || ('لاعب ' + (i + 1)), tokenId: sp.tokenId,
+        pos: 0, hasKey: false, shield: false, reversed: false, skipNext: false,
+        inBasement: false, savedPos: 0, blockedAtHatch: false
       });
     }
     state = {
-      started: true,
-      players: playersArr,
-      turn: 0,
-      turnsPlayed: 0,
-      cardsDrawn: 0,
-      keysOnBoard: KEY_INDICES.slice(),
-      hatchOpen: false,
+      started: true, players: arr, turn: 0, turnsPlayed: 0, cardsDrawn: 0,
+      keysOnBoard: KEY_INDICES.slice(), hatchOpen: false,
       log: [{ text: '🎬 بابا وصل البيت! بدأت رحلة الهروب من START HERE حتى السلم الخارجي.', cls: 'ev' }],
-      lastDie: 1,
-      winnerId: null,
+      lastDie: 1, winnerId: null,
       settings: {
         keyRule: document.getElementById('optKeyRule').value,
         reverseTile: document.getElementById('optReverseTile').checked,
@@ -1740,32 +1068,20 @@
     renderSetup();
   }
 
-  /* =========================================================
-     8. RENDER BOARD OVERLAY, SIDEBAR, ROSTER, LOG
-     ========================================================= */
-  function renderAll() {
-    renderBoardOverlay();
-    renderTurnPanel();
-    renderRoster();
-    renderLog();
-  }
+  function renderAll() { renderBoardOverlay(); renderTurnPanel(); renderRoster(); renderLog(); }
 
   function renderBoardOverlay() {
     var ov = document.getElementById('boardOverlay');
     ov.innerHTML = '';
-
-    // Floating remaining keys
     for (var ki = 0; ki < state.keysOnBoard.length; ki++) {
       var kt = TILES[state.keysOnBoard[ki]];
       var km = document.createElement('div');
       km.className = 'board-key-marker';
       km.style.left = kt.x + '%';
-      km.style.top = (kt.y - 2.3) + '%';
-      km.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="12" cy="18" r="7" fill="#FFE066" stroke="#1A232B" stroke-width="2.5"/><circle cx="12" cy="18" r="2.8" fill="#1A232B"/><rect x="19" y="15.5" width="14" height="5" rx="1.5" fill="#FFE066" stroke="#1A232B" stroke-width="2"/><rect x="25" y="20.5" width="3.5" height="6" fill="#FFE066" stroke="#1A232B" stroke-width="1.6"/><rect x="30" y="20.5" width="3.5" height="4.5" fill="#FFE066" stroke="#1A232B" stroke-width="1.6"/></svg>';
+      km.style.top = (kt.y - 2.2) + '%';
+      km.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="12" cy="18" r="7" fill="#FFE066" stroke="#1A232B" stroke-width="2.5"/><circle cx="12" cy="18" r="2.8" fill="#1A232B"/><rect x="19" y="15.5" width="14" height="5" rx="1.5" fill="#FFE066" stroke="#1A232B" stroke-width="2"/><rect x="25" y="20.5" width="3.5" height="6" fill="#FFE066" stroke="#1A232B" stroke-width="1.6"/></svg>';
       ov.appendChild(km);
     }
-
-    // Active player tile pulse
     if (state.players.length && state.winnerId === null) {
       var cur = state.players[state.turn];
       var pos = cur.inBasement ? BASEMENT_POS : TILES[cur.pos];
@@ -1775,8 +1091,6 @@
       pulse.style.top = pos.y + '%';
       ov.appendChild(pulse);
     }
-
-    // Player miniature pawns (spread neatly if multiple share a tile)
     var groups = {};
     for (var i = 0; i < state.players.length; i++) {
       var p = state.players[i];
@@ -1786,16 +1100,15 @@
     }
     for (var j = 0; j < state.players.length; j++) {
       var pl = state.players[j];
-      var gKey = pl.inBasement ? 'BASE' : ('T' + pl.pos);
-      var grp = groups[gKey];
-      var idxInGrp = grp.indexOf(pl);
+      var grp = groups[pl.inBasement ? 'BASE' : ('T' + pl.pos)];
+      var idxG = grp.indexOf(pl);
       var base = pl.inBasement ? BASEMENT_POS : TILES[pl.pos];
       var ox = 0, oy = 0;
       if (grp.length > 1) {
-        var angle = (Math.PI * 2 * idxInGrp) / grp.length - Math.PI / 2;
+        var ang = (Math.PI * 2 * idxG) / grp.length - Math.PI / 2;
         var rad = grp.length === 2 ? 2.0 : 2.7;
-        ox = Math.cos(angle) * rad;
-        oy = Math.sin(angle) * (rad * 0.65);
+        ox = Math.cos(ang) * rad;
+        oy = Math.sin(ang) * (rad * 0.65);
       }
       var pawn = document.createElement('div');
       pawn.className = 'pawn' + (pl.id === state.turn && state.winnerId === null ? ' active' : '');
@@ -1808,89 +1121,56 @@
     }
   }
 
-  function isHatchUnlocked(player) {
-    return player.hasKey || (state.settings.keyRule === 'first' && state.hatchOpen);
-  }
-
   function renderTurnPanel() {
     if (!state.players.length) return;
     var p = state.players[state.turn];
-    var tok = getToken(p.tokenId);
-    document.getElementById('turnAvatar').innerHTML = tok.svg();
+    document.getElementById('turnAvatar').innerHTML = getToken(p.tokenId).svg();
     document.getElementById('turnName').textContent = p.name;
-
     var zEl = document.getElementById('turnZone');
     if (p.inBasement) {
       zEl.className = 'zone-chip basement';
-      zEl.textContent = '🔒 في القبو (ارمِ رقماً زوجياً للخروج)';
+      zEl.textContent = '🔒 في القبو (ارمِ رقماً زوجياً)';
     } else {
       var z = TILES[p.pos].zone;
       zEl.className = 'zone-chip ' + z;
       zEl.textContent = ZONE_LABELS[z] + ' • خانة ' + (p.pos + 1) + ' / ' + TOTAL_TILES;
     }
+    var showHatch = p.blockedAtHatch && !p.inBasement && !isHatchUnlocked(p) && !isBusy && state.winnerId === null;
+    document.getElementById('hatchPrompt').classList.toggle('hidden', !showHatch);
 
-    var canChooseHatch = p.blockedAtHatch && !p.inBasement && !isHatchUnlocked(p) && !isBusy && state.winnerId === null;
-    document.getElementById('hatchPrompt').classList.toggle('hidden', !canChooseHatch);
-
-    var rollBtn = document.getElementById('btnRoll');
-    rollBtn.disabled = isBusy || state.winnerId !== null;
-    if (p.inBasement) rollBtn.textContent = '🎲 محاولة الخروج (زوجي)!';
-    else if (p.reversed) rollBtn.textContent = '↺ ارمِ (للخلف)!';
-    else if (p.blockedAtHatch && !isHatchUnlocked(p)) rollBtn.textContent = '🔒 كسر القفل (5 أو 6)';
-    else rollBtn.textContent = '🎲 ارمِ النرد!';
+    var btn = document.getElementById('btnRoll');
+    btn.disabled = isBusy || state.winnerId !== null;
+    btn.textContent = p.inBasement ? '🎲 خروج من القبو (زوجي)' : p.reversed ? '↺ ارمِ (للخلف)!' : showHatch ? '🔒 كسر القفل (5 أو 6)' : '🎲 ارمِ النرد!';
   }
 
   function renderRoster() {
     var list = document.getElementById('rosterList');
     list.innerHTML = '';
-    var hatchPill = document.getElementById('hatchStatusPill');
-    hatchPill.textContent = (state.settings.keyRule === 'first' && state.hatchOpen) ? '🔓 العلية مفتوحة للجميع' : '🔒 العلية تحتاج مفتاح';
-
+    document.getElementById('hatchStatusPill').textContent = (state.settings.keyRule === 'first' && state.hatchOpen) ? '🔓 العلية مفتوحة للجميع' : '🔒 العلية تحتاج مفتاح';
     for (var i = 0; i < state.players.length; i++) {
       var p = state.players[i];
       var tok = getToken(p.tokenId);
       var pct = Math.round((p.pos / (TOTAL_TILES - 1)) * 100);
+      var bdg = [];
+      if (p.hasKey) bdg.push('<span class="bdg key">🔑 مفتاح</span>');
+      if (p.shield) bdg.push('<span class="bdg shield">🛡 درع</span>');
+      if (p.inBasement) bdg.push('<span class="bdg base">🔒 القبو</span>');
+      if (p.reversed) bdg.push('<span class="bdg rev">↺ معكوس</span>');
+      if (p.skipNext) bdg.push('<span class="bdg skip">⏸ متوقف</span>');
       var item = document.createElement('div');
       item.className = 'roster-item' + (p.id === state.turn && state.winnerId === null ? ' current' : '');
-
-      var badges = [];
-      if (p.hasKey) badges.push('<span class="bdg key">🔑 مفتاح</span>');
-      if (p.shield) badges.push('<span class="bdg shield">🛡 درع</span>');
-      if (p.inBasement) badges.push('<span class="bdg base">🔒 القبو</span>');
-      if (p.reversed) badges.push('<span class="bdg rev">↺ معكوس</span>');
-      if (p.skipNext) badges.push('<span class="bdg skip">⏸ متوقف</span>');
-
-      item.innerHTML = '<div class="roster-mini">' + tok.svg() + '</div>'
-        + '<div class="roster-info">'
-        + '<div class="roster-name-row"><span>' + esc(p.name) + '</span>'
-        + '<span class="tiny-note">' + (p.inBasement ? 'القبو' : ((p.pos + 1) + '/' + TOTAL_TILES)) + '</span></div>'
-        + '<div class="roster-bar"><div class="roster-fill" style="width:' + pct + '%;background:' + tok.color + '"></div></div>'
-        + (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '')
-        + '</div>';
+      item.innerHTML = '<div class="roster-mini">' + tok.svg() + '</div><div class="roster-info"><div class="roster-name-row"><span>' + esc(p.name) + '</span><span class="tiny-note">' + (p.inBasement ? 'القبو' : ((p.pos + 1) + '/' + TOTAL_TILES)) + '</span></div><div class="roster-bar"><div class="roster-fill" style="width:' + pct + '%;background:' + tok.color + '"></div></div>' + (bdg.length ? '<div class="badges">' + bdg.join('') + '</div>' : '') + '</div>';
       list.appendChild(item);
     }
   }
 
   function renderLog() {
-    var box = document.getElementById('logBox');
     var html = '';
-    for (var i = 0; i < state.log.length; i++) {
-      html += '<div class="log-entry ' + state.log[i].cls + '">' + esc(state.log[i].text) + '</div>';
-    }
-    box.innerHTML = html;
+    for (var i = 0; i < state.log.length; i++) html += '<div class="log-entry ' + state.log[i].cls + '">' + esc(state.log[i].text) + '</div>';
+    document.getElementById('logBox').innerHTML = html;
   }
 
-  /* =========================================================
-     9. DICE ANIMATION
-     ========================================================= */
-  var PIP_MAP = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8]
-  };
+  var PIP_MAP = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
   function renderDie(val) {
     var pips = document.querySelectorAll('#dieFace .pip');
     var on = PIP_MAP[val] || PIP_MAP[1];
@@ -1899,427 +1179,322 @@
       pips[i].classList.toggle('red', val === 1 || val === 6);
     }
   }
-  async function animateDie() {
+  function animateDie(cb) {
     var face = document.getElementById('dieFace');
     face.classList.remove('rolling');
     void face.offsetWidth;
     face.classList.add('rolling');
     sfx.roll();
-    for (var i = 0; i < 6; i++) {
-      renderDie(1 + Math.floor(Math.random() * 6));
-      await sleep(70);
+    var ticks = 0;
+    function tick() {
+      ticks++;
+      if (ticks <= 6) {
+        renderDie(1 + Math.floor(Math.random() * 6));
+        setTimeout(tick, 65);
+      } else {
+        var val = 1 + Math.floor(Math.random() * 6);
+        state.lastDie = val;
+        renderDie(val);
+        cb(val);
+      }
     }
-    var finalVal = 1 + Math.floor(Math.random() * 6);
-    state.lastDie = finalVal;
-    renderDie(finalVal);
-    return finalVal;
+    tick();
   }
 
-  /* =========================================================
-     10. GAMEPLAY ENGINE
-     ========================================================= */
-  function setStatus(msg) { document.getElementById('statusBanner').textContent = msg; }
+  function setStatus(m) { document.getElementById('statusBanner').textContent = m; }
 
-  async function hopPlayerTo(player, targetIdx, checkKeysOnPass) {
+  function hopPlayerTo(player, targetIdx, checkKeys, doneCb) {
     if (targetIdx < 0) targetIdx = 0;
     if (targetIdx > TOTAL_TILES - 1) targetIdx = TOTAL_TILES - 1;
-    var cur = player.pos;
-    var step = targetIdx > cur ? 1 : -1;
-    var blocked = false;
+    var step = targetIdx > player.pos ? 1 : -1;
 
-    while (cur !== targetIdx) {
-      if (step === 1 && cur === HATCH_INDEX && !isHatchUnlocked(player)) {
-        player.blockedAtHatch = true;
-        blocked = true;
-        addLog('🔒 وصل ' + player.name + ' إلى فتحة العلية المقفلة بدون مفتاح وتوقف عند الباب!', 'bad');
-        sfx.bad();
-        break;
+    function nextHop() {
+      if (player.pos === targetIdx) {
+        if (player.pos < HATCH_INDEX) player.blockedAtHatch = false;
+        doneCb({ blocked: false });
+        return;
       }
-      cur += step;
-      player.pos = cur;
-      if (step === 1 && cur === HATCH_INDEX + 1 && isHatchUnlocked(player)) {
+      if (step === 1 && player.pos === HATCH_INDEX && !isHatchUnlocked(player)) {
+        player.blockedAtHatch = true;
+        addLog('🔒 وصل ' + player.name + ' إلى فتحة العلية المقفلة بدون مفتاح!', 'bad');
+        sfx.bad();
+        doneCb({ blocked: true });
+        return;
+      }
+      player.pos += step;
+      if (step === 1 && player.pos === HATCH_INDEX + 1 && isHatchUnlocked(player)) {
         player.blockedAtHatch = false;
         if (state.settings.keyRule === 'first' && !state.hatchOpen) {
           state.hatchOpen = true;
-          addLog('🔓 فتح ' + player.name + ' فتحة العلية بالمفتاح وأصبحت مفتوحة للجميع!', 'good');
+          addLog('🔓 فتح ' + player.name + ' العلية بالمفتاح للجميع!', 'good');
           sfx.key();
         }
       }
-
       renderBoardOverlay();
-      var pawnEl = document.getElementById('pawn-' + player.id);
-      if (pawnEl) {
-        pawnEl.classList.remove('hopping');
-        void pawnEl.offsetWidth;
-        pawnEl.classList.add('hopping');
-      }
+      var el = document.getElementById('pawn-' + player.id);
+      if (el) { el.classList.remove('hopping'); void el.offsetWidth; el.classList.add('hopping'); }
       sfx.hop();
-      await sleep(200);
-
-      if (checkKeysOnPass && step === 1 && state.keysOnBoard.indexOf(cur) !== -1 && !player.hasKey) {
-        state.keysOnBoard = state.keysOnBoard.filter(function (k) { return k !== cur; });
+      if (checkKeys && step === 1 && state.keysOnBoard.indexOf(player.pos) !== -1 && !player.hasKey) {
+        state.keysOnBoard = state.keysOnBoard.filter(function (k) { return k !== player.pos; });
         player.hasKey = true;
         player.blockedAtHatch = false;
         sfx.key();
         addLog('🔑 التقط ' + player.name + ' مفتاح العلية!', 'good');
         renderRoster();
       }
+      setTimeout(nextHop, 190);
     }
-    if (player.pos < HATCH_INDEX) player.blockedAtHatch = false;
-    return { blocked: blocked };
+    nextHop();
   }
 
-  function showCardModal(card) {
-    return new Promise(function (resolve) {
-      sfx.card();
-      state.cardsDrawn++;
-      var modal = document.getElementById('cardModal');
-      var vc = document.getElementById('vintageCard');
-      vc.className = 'vintage-card ' + (card.kind === 'hazard' ? 'hazard' : card.kind === 'good' ? 'good' : '');
-      document.getElementById('cardBadge').textContent = card.badge || '؟';
-      document.getElementById('cardTitle').textContent = card.title;
-      document.getElementById('cardArt').innerHTML = cardArtSvg(card.art);
-      document.getElementById('cardFlavor').textContent = card.flavor;
-      document.getElementById('cardEffect').textContent = card.effect;
-      modal.classList.remove('hidden');
-      document.getElementById('btnCardOk').onclick = function () {
-        modal.classList.add('hidden');
-        resolve();
-      };
-    });
+  function showCardModal(card, cb) {
+    sfx.card();
+    state.cardsDrawn++;
+    var modal = document.getElementById('cardModal');
+    document.getElementById('vintageCard').className = 'vintage-card ' + (card.kind === 'hazard' ? 'hazard' : card.kind === 'good' ? 'good' : '');
+    document.getElementById('cardBadge').textContent = card.badge || '؟';
+    document.getElementById('cardTitle').textContent = card.title;
+    document.getElementById('cardArt').innerHTML = cardArtSvg(card.art);
+    document.getElementById('cardFlavor').textContent = card.flavor;
+    document.getElementById('cardEffect').textContent = card.effect;
+    modal.classList.remove('hidden');
+    document.getElementById('btnCardOk').onclick = function () { modal.classList.add('hidden'); cb(); };
   }
 
-  function consumeShield(player, reason) {
-    if (player.shield) {
-      player.shield = false;
-      sfx.good();
-      addLog('🛡 استخدم ' + player.name + ' درع «تخفي عبقري» وتفادى: ' + reason + '!', 'good');
-      setStatus('🛡 تم صد العقوبة بدرع التخفي!');
+  function consumeShield(p, reason) {
+    if (p.shield) {
+      p.shield = false; sfx.good();
+      addLog('🛡 استخدم ' + p.name + ' درع التخفي وتفادى: ' + reason + '!', 'good');
       return true;
     }
     return false;
   }
 
-  async function applyCard(player, card) {
-    var extraRoll = false;
+  function applyCard(p, card, doneCb) {
     if (card.fn === 'spareKey') {
-      if (!player.hasKey) {
-        player.hasKey = true;
-        player.blockedAtHatch = false;
+      if (!p.hasKey) {
+        p.hasKey = true; p.blockedAtHatch = false;
         if (state.keysOnBoard.length) state.keysOnBoard.shift();
-        sfx.key();
-        addLog('🔑 ' + player.name + ' حصل على مفتاح احتياطي!', 'good');
+        sfx.key(); addLog('🔑 ' + p.name + ' حصل على مفتاح احتياطي!', 'good');
+        doneCb(false);
       } else {
-        addLog('✨ مع ' + player.name + ' مفتاح مسبقاً، فتقدّم 3 خانات!', 'good');
-        await hopPlayerTo(player, player.pos + 3, true);
+        hopPlayerTo(p, p.pos + 3, true, function () { doneCb(false); });
       }
     } else if (card.fn === 'fwd2Roll') {
-      await hopPlayerTo(player, player.pos + 2, true);
-      extraRoll = true;
-      addLog('🎲 ' + player.name + ' حصل على رمية إضافية!', 'good');
-    } else if (card.fn === 'fwd3') {
-      await hopPlayerTo(player, player.pos + 3, true); sfx.good();
-    } else if (card.fn === 'fwd4') {
-      await hopPlayerTo(player, player.pos + 4, true); sfx.good();
-    } else if (card.fn === 'back2') {
-      if (!consumeShield(player, 'رجوع خانتين')) { sfx.bad(); await hopPlayerTo(player, player.pos - 2, false); }
-    } else if (card.fn === 'back3') {
-      if (!consumeShield(player, 'رجوع 3 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 3, false); }
-    } else if (card.fn === 'back4') {
-      if (!consumeShield(player, 'رجوع 4 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 4, false); }
-    } else if (card.fn === 'back5') {
-      if (!consumeShield(player, 'رجوع 5 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 5, false); }
-    } else if (card.fn === 'back6') {
-      if (!consumeShield(player, 'انزلاق 6 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 6, false); }
-    } else if (card.fn === 'back3Skip') {
-      if (!consumeShield(player, 'رجوع وإيقاف')) { sfx.bad(); player.skipNext = true; await hopPlayerTo(player, player.pos - 3, false); }
+      hopPlayerTo(p, p.pos + 2, true, function () { addLog('🎲 ' + p.name + ' رمية إضافية!', 'good'); doneCb(true); });
+    } else if (card.fn === 'fwd3' || card.fn === 'fwd4') {
+      sfx.good(); hopPlayerTo(p, p.pos + (card.fn === 'fwd4' ? 4 : 3), true, function () { doneCb(false); });
+    } else if (card.fn === 'back3' || card.fn === 'back5' || card.fn === 'back6') {
+      var n = card.fn === 'back3' ? 3 : card.fn === 'back5' ? 5 : 6;
+      if (consumeShield(p, 'رجوع ' + n)) { doneCb(false); return; }
+      sfx.bad(); hopPlayerTo(p, p.pos - n, false, function () { doneCb(false); });
     } else if (card.fn === 'skip1') {
-      if (!consumeShield(player, 'إيقاف دور')) { player.skipNext = true; sfx.bad(); addLog('⏸ ' + player.name + ' سيتوقف دوراً واحداً.', 'bad'); }
+      if (!consumeShield(p, 'إيقاف دور')) { p.skipNext = true; sfx.bad(); addLog('⏸ ' + p.name + ' يتوقف دوراً.', 'bad'); }
+      doneCb(false);
     } else if (card.fn === 'shield') {
-      player.shield = true; sfx.good(); addLog('🛡 ' + player.name + ' احتفظ بدرع «تخفي عبقري»!', 'good');
+      p.shield = true; sfx.good(); addLog('🛡 ' + p.name + ' حصل على درع تخفي!', 'good'); doneCb(false);
     } else if (card.fn === 'reverse') {
-      if (!consumeShield(player, 'عكس الاتجاه')) { player.reversed = true; sfx.bad(); addLog('↺ ' + player.name + ' سيتحرك بالعكس في رميته القادمة!', 'bad'); }
+      if (!consumeShield(p, 'عكس الاتجاه')) { p.reversed = true; sfx.bad(); addLog('↺ ' + p.name + ' رميته القادمة للخلف!', 'bad'); }
+      doneCb(false);
     } else if (card.fn === 'allBack2') {
       sfx.bad();
       for (var i = 0; i < state.players.length; i++) {
         var o = state.players[i];
         if (!o.inBasement && !consumeShield(o, 'تفتيش مفاجئ')) o.pos = Math.max(0, o.pos - 2);
       }
-      addLog('🚨 تفتيش مفاجئ! الكل رجع خانتين للخلف!', 'bad');
-      renderBoardOverlay();
+      addLog('🚨 تفتيش مفاجئ! الكل رجع خانتين!', 'bad');
+      renderBoardOverlay(); doneCb(false);
     } else if (card.fn === 'toBasement') {
-      if (!consumeShield(player, 'الذهاب للقبو')) {
-        player.savedPos = player.pos;
-        player.inBasement = true;
-        sfx.bad();
-        addLog('🔒 سقط ' + player.name + ' في القبو! (يخرج برقم زوجي)', 'bad');
-        renderBoardOverlay();
-        await sleep(280);
-      }
+      if (!consumeShield(p, 'الذهاب للقبو')) { p.savedPos = p.pos; p.inBasement = true; sfx.bad(); addLog('🔒 سقط ' + p.name + ' في القبو!', 'bad'); renderBoardOverlay(); }
+      doneCb(false);
     } else if (card.fn === 'swapAhead') {
       var ahead = null;
       for (var j = 0; j < state.players.length; j++) {
-        var cand = state.players[j];
-        if (cand.id !== player.id && !cand.inBasement && cand.pos > player.pos) {
-          if (!ahead || cand.pos < ahead.pos) ahead = cand;
-        }
+        var c = state.players[j];
+        if (c.id !== p.id && !c.inBasement && c.pos > p.pos && (!ahead || c.pos < ahead.pos)) ahead = c;
       }
       if (ahead) {
-        var tmp = player.pos;
-        player.pos = ahead.pos;
-        ahead.pos = tmp;
-        sfx.good();
-        addLog('🔀 بدّل ' + player.name + ' مكانه مع ' + ahead.name + '!', 'ev');
-        renderBoardOverlay();
+        var tmp = p.pos; p.pos = ahead.pos; ahead.pos = tmp;
+        sfx.good(); addLog('🔀 بدّل ' + p.name + ' مكانه مع ' + ahead.name + '!', 'ev');
+        renderBoardOverlay(); doneCb(false);
       } else {
-        addLog('🔀 لا يوجد لاعب أمام ' + player.name + ' — تقدّم خانة واحدة!', 'good');
-        await hopPlayerTo(player, player.pos + 1, true);
+        hopPlayerTo(p, p.pos + 1, true, function () { doneCb(false); });
       }
+    } else {
+      doneCb(false);
     }
-    return extraRoll;
   }
 
-  async function resolveTileEffect(player) {
-    if (player.inBasement) return false;
-    if (player.pos >= TOTAL_TILES - 1) { declareWinner(player); return false; }
+  function finishTurn(extraRoll) {
+    if (state.winnerId === null && !extraRoll) {
+      state.turn = (state.turn + 1) % state.players.length;
+      if (state.players[state.turn].skipNext) {
+        state.players[state.turn].skipNext = false;
+        addLog('⏸ ' + state.players[state.turn].name + ' فاته هذا الدور.', 'bad');
+        state.turn = (state.turn + 1) % state.players.length;
+      }
+      setStatus('دور ' + state.players[state.turn].name);
+    }
+    saveGame();
+    isBusy = false;
+    renderAll();
+  }
 
-    var type = getTileType(player.pos);
-    var zone = TILES[player.pos].zone;
-    var extraRoll = false;
+  function declareWinner(p) {
+    state.winnerId = p.id;
+    sfx.win();
+    addLog('🏆 فاز ' + p.name + ' وهرب من السلم الخارجي!', 'good');
+    document.getElementById('winToken').innerHTML = getToken(p.tokenId).svg();
+    document.getElementById('winName').textContent = p.name;
+    document.getElementById('winStats').textContent = 'الأدوار: ' + state.turnsPlayed + ' • الكروت: ' + state.cardsDrawn;
+    document.getElementById('winModal').classList.remove('hidden');
+    saveGame();
+    isBusy = false;
+    renderAll();
+  }
+
+  function resolveTile(p) {
+    if (p.inBasement) { finishTurn(false); return; }
+    if (p.pos >= TOTAL_TILES - 1) { declareWinner(p); return; }
+    var type = getTileType(p.pos);
+    var zone = TILES[p.pos].zone;
+
+    function afterEffect(extra) {
+      if (!p.inBasement && p.pos >= TOTAL_TILES - 1) { declareWinner(p); return; }
+      finishTurn(extra);
+    }
 
     if (type === 'key') {
-      if (!player.hasKey && state.keysOnBoard.indexOf(player.pos) !== -1) {
-        state.keysOnBoard = state.keysOnBoard.filter(function (k) { return k !== player.pos; });
-        player.hasKey = true;
-        sfx.key();
-        addLog('🔑 ' + player.name + ' وجد مفتاحاً!', 'good');
+      if (!p.hasKey && state.keysOnBoard.indexOf(p.pos) !== -1) {
+        state.keysOnBoard = state.keysOnBoard.filter(function (k) { return k !== p.pos; });
+        p.hasKey = true; sfx.key(); addLog('🔑 ' + p.name + ' وجد مفتاحاً!', 'good');
+        afterEffect(false);
       } else {
-        extraRoll = true;
-        sfx.good();
-        addLog('🔑 ' + player.name + ' على خانة مفتاح — رمية إضافية!', 'good');
-        setStatus('🔑 معك مفتاح.. ارمِ النرد مجدداً!');
+        sfx.good(); addLog('🔑 مع ' + p.name + ' مفتاح — رمية إضافية!', 'good'); setStatus('رمية إضافية!');
+        afterEffect(true);
       }
     } else if (type === 'question') {
-      var qCard = QUESTION_DECK[Math.floor(Math.random() * QUESTION_DECK.length)];
-      addLog('؟ سحب ' + player.name + ' كرت: «' + qCard.title + '»', 'ev');
-      await showCardModal(qCard);
-      extraRoll = await applyCard(player, qCard);
-    } else if (type === 'hazard') {
-      var hCard = HAZARD_DECK[Math.floor(Math.random() * HAZARD_DECK.length)];
-      addLog('! وقع ' + player.name + ' في فخ: «' + hCard.title + '»', 'bad');
-      await showCardModal(hCard);
-      extraRoll = await applyCard(player, hCard);
+      var q = QUESTION_DECK[Math.floor(Math.random() * QUESTION_DECK.length)];
+      addLog('؟ سحب ' + p.name + ': «' + q.title + '»', 'ev');
+      showCardModal(q, function () { applyCard(p, q, afterEffect); });
+    } else if (type === 'hazard' || (type === 'red' && zone === 'attic' && state.settings.atticDanger)) {
+      var h = HAZARD_DECK[Math.floor(Math.random() * HAZARD_DECK.length)];
+      addLog('! سحب ' + p.name + ': «' + h.title + '»', 'bad');
+      showCardModal(h, function () { applyCard(p, h, afterEffect); });
     } else if (type === 'reverse') {
-      if (!consumeShield(player, 'عكس الاتجاه')) {
-        player.reversed = true;
-        sfx.bad();
-        addLog('↺ ' + player.name + ' وقف على دائرة العكس! رميته القادمة للخلف.', 'bad');
-      }
-    } else if (type === 'red' && zone === 'attic' && state.settings.atticDanger) {
-      var aCard = HAZARD_DECK[Math.floor(Math.random() * HAZARD_DECK.length)];
-      addLog('🔥 خانة حمراء في العلية! سحب ' + player.name + ': «' + aCard.title + '»', 'bad');
-      await showCardModal(aCard);
-      extraRoll = await applyCard(player, aCard);
+      if (!consumeShield(p, 'عكس الاتجاه')) { p.reversed = true; sfx.bad(); addLog('↺ ' + p.name + ' على خانة العكس!', 'bad'); }
+      afterEffect(false);
+    } else {
+      afterEffect(false);
     }
-
-    if (player.pos >= TOTAL_TILES - 1 && !player.inBasement) {
-      declareWinner(player);
-      return false;
-    }
-    return extraRoll;
   }
 
-  function advanceTurn() {
-    state.turn = (state.turn + 1) % state.players.length;
-    var next = state.players[state.turn];
-    if (next.skipNext) {
-      next.skipNext = false;
-      addLog('⏸ ' + next.name + ' فاته هذا الدور (متوقف).', 'bad');
-      state.turn = (state.turn + 1) % state.players.length;
-    }
-    setStatus('دور ' + state.players[state.turn].name);
-  }
-
-  async function onRollClick() {
+  function onRollClick() {
     if (isBusy || !state.started || state.winnerId !== null) return;
     isBusy = true;
     pushUndo();
     renderTurnPanel();
-
     var p = state.players[state.turn];
     state.turnsPlayed++;
-    var roll = await animateDie();
 
-    if (p.inBasement) {
-      if (roll % 2 === 0) {
-        p.inBasement = false;
-        p.pos = p.savedPos;
-        sfx.good();
-        addLog('🔓 رمى ' + p.name + ' (' + roll + ' زوجي) وخرج من القبو!', 'good');
-        setStatus('🎉 خرج من القبو وتابع مساره!');
-        renderBoardOverlay();
-        await sleep(280);
-      } else {
-        sfx.bad();
-        addLog('🔒 رمى ' + p.name + ' (' + roll + ' فردي) وما زال عالقاً في القبو.', 'bad');
-        setStatus('رقم فردي — تبقى في القبو.');
+    animateDie(function (roll) {
+      if (p.inBasement) {
+        if (roll % 2 === 0) {
+          p.inBasement = false; p.pos = p.savedPos; sfx.good();
+          addLog('🔓 رمى ' + p.name + ' (' + roll + ' زوجي) وخرج من القبو!', 'good');
+        } else {
+          sfx.bad(); addLog('🔒 رمى ' + p.name + ' (' + roll + ' فردي) وبقي في القبو.', 'bad');
+        }
+        finishTurn(false);
+        return;
       }
-      advanceTurn();
-      saveGame(); isBusy = false; renderAll(); return;
-    }
-
-    if (p.blockedAtHatch && !isHatchUnlocked(p)) {
-      if (roll >= 5) {
-        p.blockedAtHatch = false;
-        p.hasKey = true;
-        sfx.key();
-        addLog('💥 رمى ' + p.name + ' (' + roll + ') وكسر قفل العلية ودخل!', 'good');
-        await hopPlayerTo(p, HATCH_INDEX + (roll === 6 ? 2 : 1), true);
-        var ex = await resolveTileEffect(p);
-        if (state.winnerId === null && !ex) advanceTurn();
-      } else {
-        sfx.bad();
-        addLog('🔒 رمى ' + p.name + ' (' + roll + ') ولم ينكسر قفل العلية (يحتاج 5 أو 6).', 'bad');
-        setStatus('ما انكسر القفل — يحتاج 5 أو 6.');
-        advanceTurn();
+      if (p.blockedAtHatch && !isHatchUnlocked(p)) {
+        if (roll >= 5) {
+          p.blockedAtHatch = false; p.hasKey = true; sfx.key();
+          addLog('💥 كسر ' + p.name + ' قفل العلية برقم (' + roll + ')!', 'good');
+          hopPlayerTo(p, HATCH_INDEX + (roll === 6 ? 2 : 1), true, function () { resolveTile(p); });
+        } else {
+          sfx.bad(); addLog('🔒 لم ينكسر القفل برقم (' + roll + ') — يحتاج 5 أو 6.', 'bad');
+          finishTurn(false);
+        }
+        return;
       }
-      saveGame(); isBusy = false; renderAll(); return;
-    }
-
-    if (p.reversed) {
-      p.reversed = false;
-      addLog('↺ ' + p.name + ' رمى (' + roll + ') ورجع للخلف بسبب العكس!', 'bad');
-      await hopPlayerTo(p, p.pos - roll, false);
-      setStatus('رجع ' + roll + ' خانات للخلف');
-      advanceTurn();
-      saveGame(); isBusy = false; renderAll(); return;
-    }
-
-    addLog('🎲 رمى ' + p.name + ' الرقم (' + roll + ').', '');
-    var res = await hopPlayerTo(p, p.pos + roll, true);
-    var extraRoll = false;
-    if (!res.blocked) extraRoll = await resolveTileEffect(p);
-    if (state.winnerId === null && !extraRoll) advanceTurn();
-    saveGame(); isBusy = false; renderAll();
+      if (p.reversed) {
+        p.reversed = false;
+        addLog('↺ ' + p.name + ' رجع ' + roll + ' خانات للخلف!', 'bad');
+        hopPlayerTo(p, p.pos - roll, false, function () { finishTurn(false); });
+        return;
+      }
+      addLog('🎲 رمى ' + p.name + ' الرقم (' + roll + ').', '');
+      hopPlayerTo(p, p.pos + roll, true, function (res) {
+        if (res.blocked) finishTurn(false);
+        else resolveTile(p);
+      });
+    });
   }
 
-  async function onStepBackKey() {
+  function onStepBackKey() {
     if (isBusy || state.winnerId !== null) return;
-    isBusy = true;
-    pushUndo();
+    isBusy = true; pushUndo();
     var p = state.players[state.turn];
     p.blockedAtHatch = false;
-    addLog('⬅️ قرر ' + p.name + ' التراجع 3 خانات للبحث عن مفتاح.', 'ev');
-    await hopPlayerTo(p, p.pos - 3, false);
-    var extra = await resolveTileEffect(p);
-    if (state.winnerId === null && !extra) advanceTurn();
-    saveGame(); isBusy = false; renderAll();
+    addLog('⬅️ تراجع ' + p.name + ' 3 خانات للبحث عن مفتاح.', 'ev');
+    hopPlayerTo(p, p.pos - 3, false, function () { resolveTile(p); });
   }
 
-  function declareWinner(player) {
-    state.winnerId = player.id;
-    player.finished = true;
-    sfx.win();
-    addLog('🏆 فاز ' + player.name + ' وهرب عبر السلم الخارجي!', 'good');
-    var tok = getToken(player.tokenId);
-    document.getElementById('winToken').innerHTML = tok.svg();
-    document.getElementById('winName').textContent = player.name;
-    document.getElementById('winStats').textContent = 'إجمالي الأدوار: ' + state.turnsPlayed + ' • كروت مسحوبة: ' + state.cardsDrawn;
-    document.getElementById('winModal').classList.remove('hidden');
-    launchConfetti();
-    saveGame();
-    renderAll();
-  }
+  function initApp() {
+    try {
+      document.getElementById('btnStartGame').onclick = startNewGame;
+      document.getElementById('btnResumeGame').onclick = function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+          if (saved && saved.started) { state = saved; showGameScreen(); }
+        } catch (e) {}
+      };
+      document.getElementById('btnRoll').onclick = onRollClick;
+      document.getElementById('dieFace').onclick = onRollClick;
+      document.getElementById('btnTryLock').onclick = onRollClick;
+      document.getElementById('btnStepBackKey').onclick = onStepBackKey;
+      document.getElementById('btnUndo').onclick = function () {
+        if (isBusy || !undoStack.length) return;
+        state = JSON.parse(undoStack.pop());
+        document.getElementById('btnUndo').disabled = undoStack.length === 0;
+        document.getElementById('winModal').classList.add('hidden');
+        saveGame(); renderAll();
+      };
+      document.getElementById('btnRules').onclick = function () { document.getElementById('rulesModal').classList.remove('hidden'); };
+      document.getElementById('btnCloseRules').onclick = function () { document.getElementById('rulesModal').classList.add('hidden'); };
+      document.getElementById('rulesModal').onclick = function (e) { if (e.target.id === 'rulesModal') e.currentTarget.classList.add('hidden'); };
+      document.getElementById('btnSound').onclick = function (e) {
+        state.settings.sound = !state.settings.sound;
+        e.currentTarget.textContent = state.settings.sound ? '🔊 الصوت' : '🔇 مكتوم';
+      };
+      document.getElementById('btnReset').onclick = function () { if (confirm('تبدأ لعبة جديدة؟')) showSetupScreen(); };
+      document.getElementById('btnPlayAgain').onclick = function () { document.getElementById('winModal').classList.add('hidden'); startNewGame(); };
+      document.getElementById('btnBackSetup').onclick = function () { document.getElementById('winModal').classList.add('hidden'); showSetupScreen(); };
 
-  function launchConfetti() {
-    var colors = ['#BA3932', '#E8B944', '#4E8880', '#7B6195', '#F3E8CE'];
-    for (var i = 0; i < 55; i++) {
-      (function (idx) {
-        var c = document.createElement('div');
-        c.className = 'confetti';
-        c.style.left = (Math.random() * 100) + 'vw';
-        c.style.background = colors[idx % colors.length];
-        c.style.animationDuration = (2.1 + Math.random() * 2) + 's';
-        c.style.animationDelay = (Math.random() * 0.4) + 's';
-        document.body.appendChild(c);
-        setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 4600);
-      })(i);
+      document.addEventListener('keydown', function (e) {
+        if (e.code === 'Space' && state.started && state.winnerId === null && !isBusy) {
+          var anyOpen = !document.getElementById('cardModal').classList.contains('hidden')
+            || !document.getElementById('rulesModal').classList.contains('hidden')
+            || !document.getElementById('winModal').classList.contains('hidden');
+          var tag = document.activeElement ? document.activeElement.tagName : '';
+          if (!anyOpen && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'BUTTON') {
+            e.preventDefault(); onRollClick();
+          }
+        }
+      });
+
+      renderSetup();
+      window.__GAME_BOOTED__ = true;
+      if (window.__diagLog) window.__diagLog('تم تشغيل اللعبة وتجهيز 90 خانة و6 شخصيات بنجاح ✓');
+    } catch (err) {
+      if (window.__reportError) window.__reportError(err.message || String(err), err.lineNumber || '—', '—', err.stack || '');
     }
   }
 
-  /* =========================================================
-     11. WIRE EVENTS & BOOT
-     ========================================================= */
-  function initApp() {
-    document.getElementById('btnStartGame').addEventListener('click', startNewGame);
-    document.getElementById('btnResumeGame').addEventListener('click', function () {
-      try {
-        var saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-        if (saved && saved.started) { state = saved; showGameScreen(); }
-      } catch (e) {}
-    });
-    document.getElementById('btnRoll').addEventListener('click', onRollClick);
-    document.getElementById('dieFace').addEventListener('click', onRollClick);
-    document.getElementById('btnTryLock').addEventListener('click', onRollClick);
-    document.getElementById('btnStepBackKey').addEventListener('click', onStepBackKey);
-
-    document.getElementById('btnUndo').addEventListener('click', function () {
-      if (isBusy || !undoStack.length) return;
-      state = JSON.parse(undoStack.pop());
-      document.getElementById('btnUndo').disabled = undoStack.length === 0;
-      document.getElementById('winModal').classList.add('hidden');
-      saveGame();
-      renderAll();
-    });
-
-    document.getElementById('btnRules').addEventListener('click', function () {
-      document.getElementById('rulesModal').classList.remove('hidden');
-    });
-    document.getElementById('btnCloseRules').addEventListener('click', function () {
-      document.getElementById('rulesModal').classList.add('hidden');
-    });
-    document.getElementById('rulesModal').addEventListener('click', function (e) {
-      if (e.target.id === 'rulesModal') e.currentTarget.classList.add('hidden');
-    });
-
-    document.getElementById('btnSound').addEventListener('click', function (e) {
-      state.settings.sound = !state.settings.sound;
-      e.currentTarget.textContent = state.settings.sound ? '🔊 الصوت' : '🔇 مكتوم';
-    });
-
-    document.getElementById('btnReset').addEventListener('click', function () {
-      if (confirm('تبدأ لعبة جديدة؟')) showSetupScreen();
-    });
-    document.getElementById('btnPlayAgain').addEventListener('click', function () {
-      document.getElementById('winModal').classList.add('hidden');
-      startNewGame();
-    });
-    document.getElementById('btnBackSetup').addEventListener('click', function () {
-      document.getElementById('winModal').classList.add('hidden');
-      showSetupScreen();
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.code === 'Space' && state.started && state.winnerId === null && !isBusy) {
-        var cardOpen = !document.getElementById('cardModal').classList.contains('hidden');
-        var rulesOpen = !document.getElementById('rulesModal').classList.contains('hidden');
-        var winOpen = !document.getElementById('winModal').classList.contains('hidden');
-        var tag = document.activeElement ? document.activeElement.tagName : '';
-        if (!cardOpen && !rulesOpen && !winOpen && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'BUTTON') {
-          e.preventDefault();
-          onRollClick();
-        }
-      }
-    });
-
-    renderSetup();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initApp);
-  } else {
-    initApp();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+  else initApp();
 })();
 </script>
 </body>
