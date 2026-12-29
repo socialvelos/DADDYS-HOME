@@ -1,0 +1,2621 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>DADDY'S HOME! — لعبة اللوح</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Lalezar&family=Bungee&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #F3E8CE;
+    --cream-light: #FBF4E4;
+    --crimson: #BA3932;
+    --crimson-dark: #8E2520;
+    --teal: #4E8880;
+    --teal-dark: #35625C;
+    --mustard: #E8B944;
+    --mustard-dark: #BC8F1E;
+    --purple: #7B6195;
+    --purple-dark: #543E6B;
+    --blue-rev: #3E779A;
+    --navy: #1F2A33;
+    --navy-soft: #2C3B47;
+    --terracotta: #C95F3A;
+    --ink: #1A232B;
+    --grass: #7B9B5F;
+    --sky: #7BAEB2;
+    --shadow: 4px 4px 0 #1A232B;
+    --shadow-sm: 2px 2px 0 #1A232B;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--sky);
+    color: var(--ink);
+    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(rgba(26,35,43,0.06) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(243,232,206,0.22) 0%, rgba(123,174,178,0.05) 70%, rgba(123,155,95,0.28) 100%);
+    background-size: 16px 16px, 100% 100%;
+    z-index: 0;
+  }
+
+  .app-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 12px 14px 28px;
+  }
+
+  /* Retro Header Banner */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 16px;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-title {
+    font-family: 'Bungee', 'Lalezar', sans-serif;
+    font-size: clamp(1.15rem, 2.6vw, 1.7rem);
+    letter-spacing: 0.5px;
+    color: var(--ink);
+    line-height: 1.05;
+    margin: 0;
+  }
+  .brand-sub {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--crimson-dark);
+    margin: 0;
+  }
+  .brand-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--crimson);
+    border: 3px solid var(--ink);
+    color: var(--cream);
+    display: grid;
+    place-items: center;
+    font-family: 'Lalezar', sans-serif;
+    font-size: 1.45rem;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  /* Buttons */
+  .btn {
+    appearance: none;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    background: var(--cream-light);
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    line-height: 1.2;
+  }
+  .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--crimson); color: var(--cream-light); }
+  .btn-teal { background: var(--teal); color: var(--cream-light); }
+  .btn-mustard { background: var(--mustard); color: var(--ink); }
+  .btn-purple { background: var(--purple); color: var(--cream-light); }
+  .btn-navy { background: var(--navy); color: var(--cream-light); }
+  .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 8px; }
+  .btn-lg { padding: 12px 22px; font-size: 1.08rem; border-width: 3px; box-shadow: var(--shadow); }
+  .btn.active { background: var(--mustard); color: var(--ink); }
+
+  /* Retro Panel */
+  .panel {
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 16px;
+  }
+
+  /* SETUP SCREEN */
+  .setup-screen {
+    max-width: 900px;
+    margin: 12px auto 0;
+  }
+  .setup-hero {
+    text-align: center;
+    background: var(--navy);
+    color: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 18px 16px 14px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+  .setup-hero h2 {
+    font-family: 'Lalezar', 'Cairo', sans-serif;
+    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    margin: 0 0 4px;
+    color: var(--mustard);
+    letter-spacing: 0.4px;
+  }
+  .setup-hero p {
+    margin: 0;
+    font-size: 0.94rem;
+    color: var(--cream);
+    opacity: 0.92;
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .count-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--cream-light);
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .count-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    width: 38px;
+    height: 38px;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--cream);
+    font-family: 'Bungee', sans-serif;
+    font-size: 1rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .pill.active { background: var(--crimson); color: var(--cream-light); }
+
+  .players-setup-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .player-setup-card {
+    background: var(--cream-light);
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 11px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .player-setup-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .p-num {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 0.85rem;
+    color: var(--cream-light);
+    flex-shrink: 0;
+  }
+  .p-input {
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    font-size: 0.92rem;
+    background: #fff;
+    color: var(--ink);
+    min-width: 0;
+  }
+
+  .token-picker {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .token-opt {
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+    padding: 5px 3px 4px;
+    background: var(--cream);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+    transition: transform 0.1s, background 0.1s;
+    position: relative;
+  }
+  .token-opt svg { width: 34px; height: 34px; display: block; }
+  .token-opt:hover:not(:disabled) { background: #fff6dc; transform: translateY(-1px); }
+  .token-opt.selected {
+    background: var(--mustard);
+    box-shadow: 0 0 0 2px var(--ink) inset;
+  }
+  .token-opt.taken {
+    opacity: 0.35;
+    cursor: not-allowed;
+    filter: grayscale(0.7);
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .setting-box {
+    background: var(--cream-light);
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .setting-box label {
+    font-size: 0.84rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .setting-box select {
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    padding: 6px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .setup-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+
+  /* GAME LAYOUT */
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .game-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* BOARD CONTAINER */
+  .board-panel {
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .board-stage {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--sky);
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .board-stage img,
+  .board-stage #fallbackSvg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .board-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .board-overlay.calibrating {
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+
+  /* Floating Board Key Tokens */
+  .board-key-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 4.8%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: keyFloat 2.1s ease-in-out infinite;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+    z-index: 4;
+  }
+  .board-key-marker svg { width: 100%; height: 100%; }
+  @keyframes keyFloat {
+    0%, 100% { transform: translate(-50%, -55%) scale(1); }
+    50% { transform: translate(-50%, -72%) scale(1.1); }
+  }
+
+  /* Optional Reverse Blue Medallion */
+  .board-reverse-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 5.5%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--blue-rev);
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--cream) inset, 0 2px 0 rgba(0,0,0,0.45);
+    display: grid;
+    place-items: center;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .board-reverse-marker svg { width: 68%; height: 68%; }
+
+  /* Active Tile Highlight */
+  .tile-pulse {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 5.4%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid #FFF4B8;
+    box-shadow: 0 0 0 2px var(--crimson), 0 0 14px rgba(255,244,184,0.95);
+    z-index: 3;
+    animation: pulseRing 1.2s ease-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulseRing {
+    0% { transform: translate(-50%, -50%) scale(0.92); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.42); opacity: 0.15; }
+  }
+
+  /* Calibration Dots */
+  .calib-dot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 3.1%;
+    min-width: 17px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1.5px solid #111;
+    color: #fff;
+    font-size: clamp(7px, 1vw, 10px);
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    z-index: 20;
+    background: rgba(31,42,51,0.86);
+    pointer-events: auto;
+  }
+  .calib-dot.t-red { background: rgba(186,57,50,0.9); }
+  .calib-dot.t-teal { background: rgba(78,136,128,0.9); }
+  .calib-dot.t-question { background: rgba(123,97,149,0.95); }
+  .calib-dot.t-key { background: rgba(232,185,68,0.95); color: #111; }
+  .calib-dot.t-hazard { background: rgba(17,24,39,0.98); border-color: #fff; }
+  .calib-dot.t-reverse { background: rgba(62,119,154,0.96); }
+  .calib-dot.t-start, .calib-dot.t-finish { background: #000; border: 2px solid #FFE45E; color: #FFE45E; }
+  .calib-dot.selected {
+    transform: translate(-50%, -50%) scale(1.45);
+    box-shadow: 0 0 0 3px #FFE45E, 0 0 12px #000;
+    z-index: 30;
+  }
+
+  /* Player Miniature Tokens on Board */
+  .pawn {
+    position: absolute;
+    transform: translate(-50%, -72%);
+    width: 7.4%;
+    min-width: 30px;
+    max-width: 52px;
+    aspect-ratio: 1;
+    transition: left 0.24s cubic-bezier(0.3, 1.35, 0.5, 1), top 0.24s cubic-bezier(0.3, 1.35, 0.5, 1);
+    z-index: 8;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 2px rgba(0,0,0,0.58));
+  }
+  .pawn.active {
+    z-index: 12;
+    filter: drop-shadow(0 0 6px #FFE57F) drop-shadow(0 4px 3px rgba(0,0,0,0.65));
+  }
+  .pawn.hopping .pawn-inner {
+    animation: hopAnim 0.24s ease-out;
+  }
+  @keyframes hopAnim {
+    0% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-34%) scale(1.12); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .pawn-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+  .pawn-inner svg { width: 100%; height: 100%; display: block; }
+  .pawn-tag {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    font-weight: 900;
+    background: var(--ink);
+    color: var(--cream-light);
+    padding: 0 5px;
+    border-radius: 6px;
+    white-space: nowrap;
+    border: 1.5px solid #fff;
+    line-height: 1.35;
+    max-width: 68px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .board-caption {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: var(--navy-soft);
+    padding: 0 4px;
+  }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .leg-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .leg-sw {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    display: inline-block;
+  }
+
+  /* SIDEBAR CONTROLS */
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .turn-card {
+    background: var(--cream-light);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .turn-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    background: var(--cream);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .turn-avatar svg { width: 48px; height: 48px; }
+  .turn-meta { flex: 1; min-width: 0; }
+  .turn-label {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--crimson-dark);
+  }
+  .turn-name {
+    font-family: 'Lalezar', 'Cairo', sans-serif;
+    font-size: 1.38rem;
+    line-height: 1.1;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zone-chip {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    border-radius: 99px;
+    border: 1.5px solid var(--ink);
+    background: var(--teal);
+    color: #fff;
+  }
+  .zone-chip.attic { background: var(--navy); color: var(--mustard); }
+  .zone-chip.roof { background: var(--crimson); color: #fff; }
+  .zone-chip.basement { background: #111; color: #ff8e88; }
+  .zone-chip.second { background: var(--terracotta); color: #fff; }
+
+  /* DICE BOX */
+  .dice-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--navy);
+    color: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .die-face {
+    width: 66px;
+    height: 66px;
+    border-radius: 13px;
+    background: var(--cream-light);
+    border: 3px solid var(--ink);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.14), 3px 3px 0 rgba(0,0,0,0.4);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 9px;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .die-face.rolling {
+    animation: dieSpin 0.48s ease-in-out;
+  }
+  @keyframes dieSpin {
+    0% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-18deg) scale(1.1); }
+    50% { transform: rotate(18deg) scale(0.95); }
+    75% { transform: rotate(-10deg) scale(1.06); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+  .pip {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--ink);
+    place-self: center;
+    opacity: 0;
+  }
+  .pip.on { opacity: 1; }
+  .pip.red { background: var(--crimson); }
+
+  .dice-controls {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .status-banner {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--mustard);
+    min-height: 18px;
+  }
+
+  /* Hatch Choice Box */
+  .action-prompt {
+    background: #FFF3CC;
+    border: 2.5px dashed var(--crimson);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .action-prompt .row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Players List */
+  .roster-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .roster-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .roster-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--cream-light);
+    transition: background 0.15s;
+  }
+  .roster-item.current {
+    background: #FFF3C4;
+    border-width: 2.5px;
+    box-shadow: var(--shadow-sm);
+  }
+  .roster-mini { width: 32px; height: 32px; flex-shrink: 0; }
+  .roster-mini svg { width: 100%; height: 100%; }
+  .roster-info { flex: 1; min-width: 0; }
+  .roster-name-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 0.84rem;
+  }
+  .roster-bar {
+    height: 7px;
+    border: 1.5px solid var(--ink);
+    border-radius: 99px;
+    background: #E2D5B7;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+  .roster-fill {
+    height: 100%;
+    transition: width 0.3s;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 4px;
+  }
+  .bdg {
+    font-size: 0.67rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 99px;
+    border: 1.5px solid var(--ink);
+    background: var(--cream);
+  }
+  .bdg.key { background: var(--mustard); }
+  .bdg.shield { background: #8FD1B8; }
+  .bdg.base { background: var(--navy); color: #ff8e88; }
+  .bdg.rev { background: var(--blue-rev); color: #fff; }
+  .bdg.skip { background: var(--crimson); color: #fff; }
+
+  /* LOG */
+  .log-box {
+    max-height: 155px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 4px;
+  }
+  .log-entry {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 8px;
+    background: var(--cream-light);
+    border: 1.5px solid rgba(26,35,43,0.22);
+    border-right: 4px solid var(--teal);
+    border-radius: 7px;
+    line-height: 1.35;
+  }
+  .log-entry.bad { border-right-color: var(--crimson); }
+  .log-entry.good { border-right-color: var(--mustard-dark); }
+  .log-entry.ev { border-right-color: var(--purple); }
+
+  /* CALIBRATION BAR */
+  .calib-bar {
+    width: 100%;
+    background: #FFF3C4;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 22, 28, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+    animation: fadeIn 0.16s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Vintage Playing Card Modal */
+  .vintage-card {
+    width: 100%;
+    max-width: 340px;
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    padding: 10px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55), 6px 6px 0 var(--ink);
+    animation: cardPop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+    background: var(--purple);
+  }
+  .vintage-card.hazard { background: var(--crimson-dark); }
+  .vintage-card.good { background: var(--teal-dark); }
+  .vintage-card.key { background: var(--mustard-dark); }
+  @keyframes cardPop {
+    0% { transform: scale(0.7) rotate(-4deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .card-inner {
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    position: relative;
+  }
+  .card-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    box-shadow: 0 0 0 2.5px var(--cream) inset;
+    display: grid;
+    place-items: center;
+    font-family: 'Lalezar', sans-serif;
+    font-size: 1.85rem;
+    color: var(--cream-light);
+    margin-top: -28px;
+    background: var(--purple);
+  }
+  .vintage-card.hazard .card-badge {
+    border-radius: 10px;
+    background: var(--navy);
+  }
+  .vintage-card.good .card-badge { background: var(--teal); }
+  .vintage-card.key .card-badge { background: var(--mustard); color: var(--ink); }
+  .card-ribbon {
+    width: 100%;
+    text-align: center;
+    font-family: 'Lalezar', 'Cairo', sans-serif;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    padding: 5px 10px;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--purple);
+    color: var(--cream-light);
+    box-shadow: var(--shadow-sm);
+  }
+  .vintage-card.hazard .card-ribbon { background: var(--crimson); }
+  .vintage-card.good .card-ribbon { background: var(--teal); }
+  .vintage-card.key .card-ribbon { background: var(--mustard); color: var(--ink); }
+
+  .card-art {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--navy);
+  }
+  .card-art svg { width: 100%; height: 100%; display: block; }
+
+  .card-flavor {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--navy-soft);
+    text-align: center;
+    margin: 0;
+  }
+  .card-effect {
+    width: 100%;
+    background: var(--cream-light);
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+    font-weight: 900;
+    font-size: 0.98rem;
+    color: var(--ink);
+  }
+
+  /* Rules / Victory Modals */
+  .info-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--cream);
+    border: 4px solid var(--ink);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+  .info-modal h3 {
+    font-family: 'Lalezar', 'Cairo', sans-serif;
+    font-size: 1.55rem;
+    margin: 0 0 10px;
+    color: var(--crimson-dark);
+  }
+  .info-modal ul { padding-right: 20px; margin: 6px 0 12px; }
+  .info-modal li { margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; line-height: 1.45; }
+
+  .win-modal {
+    text-align: center;
+    max-width: 440px;
+  }
+  .win-token { width: 112px; height: 112px; margin: 6px auto 8px; }
+  .win-token svg { width: 100%; height: 100%; }
+
+  /* Confetti */
+  .confetti {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 14px;
+    z-index: 200;
+    pointer-events: none;
+    animation: confFall linear forwards;
+  }
+  @keyframes confFall {
+    to { transform: translateY(108vh) rotate(720deg); opacity: 0.9; }
+  }
+
+  .hidden { display: none !important; }
+  .tiny-note { font-size: 0.72rem; color: var(--navy-soft); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <!-- TOP HEADER -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-badge">!</div>
+      <div>
+        <h1 class="brand-title">DADDY'S HOME!</h1>
+        <p class="brand-sub">اهرب عبر العلية إلى السلم قبل أن يمسك بك بابا</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-sm" id="btnUploadBoard" title="ارفع صورة اللوح من جهازك">🖼️ صورة اللوح</button>
+      <input type="file" id="boardFileInput" accept="image/*" class="hidden" />
+      <button class="btn btn-sm" id="btnRules">📜 القوانين</button>
+      <button class="btn btn-sm" id="btnSound">🔊 الصوت</button>
+      <button class="btn btn-sm hidden" id="btnUndo">↩️ تراجع</button>
+      <button class="btn btn-sm hidden" id="btnCalib">🎯 ضبط الخانات</button>
+      <button class="btn btn-sm btn-primary hidden" id="btnReset">🔄 لعبة جديدة</button>
+    </div>
+  </header>
+
+  <!-- SETUP SCREEN -->
+  <section id="setupScreen" class="setup-screen panel">
+    <div class="setup-hero">
+      <h2>بابا وصل البيت.. جاهزين للهروب؟</h2>
+      <p>اختاروا عدد اللاعبين ومجسمات اللعب المقتبسة من اللقطة الأصلية، ثم اضغطوا ابدأ!</p>
+    </div>
+
+    <div class="setup-grid">
+      <div class="count-row">
+        <div>
+          <strong>عدد اللاعبين:</strong>
+          <div class="tiny-note">كل لاعب يختار مجسماً مستقلاً على اللوح</div>
+        </div>
+        <div class="count-pills" id="countPills"></div>
+      </div>
+
+      <div class="players-setup-list" id="playersSetupList"></div>
+
+      <div class="settings-grid">
+        <div class="setting-box">
+          <strong>🔑 قانون فتحة العلية</strong>
+          <select id="optKeyRule">
+            <option value="each">كل لاعب يحتاج مفتاحه الخاص (أكثر حماساً)</option>
+            <option value="first">أول مفتاح يفتح العلية للجميع (أسرع)</option>
+          </select>
+        </div>
+        <div class="setting-box">
+          <strong>↺ خيارات المسار</strong>
+          <label><input type="checkbox" id="optReverseTile" checked /> تفعيل خانة العكس الزرقاء (↺) في الدور الثاني</label>
+          <label><input type="checkbox" id="optAtticDanger" checked /> خطر العلية: الخانة الحمراء في العلية تسحب كرتاً!</label>
+        </div>
+        <div class="setting-box">
+          <strong>🖼️ حالة صورة اللوح</strong>
+          <div id="boardStatusText" class="tiny-note">جاري التحقق من وجود board.jpg...</div>
+          <button class="btn btn-sm btn-teal" type="button" onclick="document.getElementById('boardFileInput').click()">اختيار صورة اللوح يدوياً</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-footer">
+      <button class="btn btn-lg btn-primary" id="btnStartGame">🎲 ابدأ اللعب الآن!</button>
+      <button class="btn btn-lg btn-mustard hidden" id="btnResumeGame">▶️ متابعة الجلسة المحفوظة</button>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="game-layout hidden">
+    <!-- BOARD -->
+    <div class="board-panel">
+      <div class="calib-bar hidden" id="calibBar">
+        <span id="calibInfo">🎯 وضع الضبط: اضغط على رقم خانة ثم اضغط موقعها الصحيح على اللوح.</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-mustard" id="btnCopyCoords">📋 نسخ الإحداثيات</button>
+          <button class="btn btn-sm" id="btnResetCoords">↩️ افتراضي</button>
+          <button class="btn btn-sm btn-primary" id="btnExitCalib">تم</button>
+        </div>
+      </div>
+
+      <div class="board-stage" id="boardStage">
+        <img id="boardImg" alt="لوح لعبة Daddy's Home" />
+        <svg id="fallbackSvg" viewBox="0 0 750 1000" xmlns="http://www.w3.org/2000/svg" class="hidden"></svg>
+        <div class="board-overlay" id="boardOverlay"></div>
+      </div>
+
+      <div class="board-caption">
+        <div class="legend-row">
+          <span class="leg-dot"><i class="leg-sw" style="background:var(--teal)"></i> آمنة</span>
+          <span class="leg-dot"><i class="leg-sw" style="background:var(--crimson)"></i> حمراء/خطر العلية</span>
+          <span class="leg-dot"><i class="leg-sw" style="background:var(--mustard)"></i> مفتاح (3)</span>
+          <span class="leg-dot"><i class="leg-sw" style="background:var(--purple)"></i> حدث ؟ (10)</span>
+          <span class="leg-dot"><i class="leg-sw" style="background:var(--navy)"></i> فخ ! (4)</span>
+          <span class="leg-dot" id="legRev"><i class="leg-sw" style="background:var(--blue-rev)"></i> عكس ↺</span>
+        </div>
+        <span id="boardModeTag">80 خانة + القبو</span>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="side-col">
+      <!-- Current Player -->
+      <div class="panel" style="padding:12px;">
+        <div class="turn-card">
+          <div class="turn-avatar" id="turnAvatar"></div>
+          <div class="turn-meta">
+            <div class="turn-label">الدور الآن على:</div>
+            <div class="turn-name" id="turnName">—</div>
+            <span class="zone-chip" id="turnZone">البداية</span>
+          </div>
+        </div>
+
+        <div class="dice-box" style="margin-top:10px;">
+          <div class="die-face" id="dieFace" aria-label="النرد">
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+          </div>
+          <div class="dice-controls">
+            <button class="btn btn-mustard" id="btnRoll" style="width:100%;font-size:1rem;">🎲 ارمِ النرد!</button>
+            <div class="status-banner" id="statusBanner">أو اضغط مسافة (Space)</div>
+          </div>
+        </div>
+
+        <div id="hatchPrompt" class="action-prompt hidden" style="margin-top:10px;">
+          <div>🔒 <strong>فتحة العلية مقفلة!</strong> تقدر تحاول كسر القفل بالنرد (5 أو 6) أو ترجع 3 خانات للبحث عن مفتاح:</div>
+          <div class="row">
+            <button class="btn btn-sm btn-primary" id="btnTryLock">🎲 كسر القفل (5–6)</button>
+            <button class="btn btn-sm btn-teal" id="btnStepBackKey">⬅️ رجوع 3 خانات</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roster -->
+      <div class="panel" style="padding:12px;">
+        <div class="roster-title">
+          <span>👥 اللاعبون</span>
+          <span id="hatchStatusPill" class="tiny-note">🔒 العلية مقفلة</span>
+        </div>
+        <div class="roster-list" id="rosterList"></div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="panel" style="padding:12px;">
+        <div class="roster-title"><span>📋 سجل الأحداث</span></div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </aside>
+  </section>
+</div>
+
+<!-- CARD MODAL -->
+<div class="modal-backdrop hidden" id="cardModal">
+  <div class="vintage-card" id="vintageCard">
+    <div class="card-inner">
+      <div class="card-badge" id="cardBadge">؟</div>
+      <div class="card-ribbon" id="cardTitle">—</div>
+      <div class="card-art" id="cardArt"></div>
+      <p class="card-flavor" id="cardFlavor"></p>
+      <div class="card-effect" id="cardEffect"></div>
+      <button class="btn btn-primary" id="btnCardOk" style="width:100%;">تنفيذ التأثير ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- RULES MODAL -->
+<div class="modal-backdrop hidden" id="rulesModal">
+  <div class="info-modal">
+    <h3>📜 قوانين لعبة DADDY'S HOME!</h3>
+    <ul>
+      <li><strong>الهدف:</strong> الوصول من <strong>START HERE</strong> مروراً بالدور الأرضي والثاني والعلية المظلمة حتى الخروج من شباك السقف إلى <strong>السلم الخارجي</strong> والفوز!</li>
+      <li><strong>المفاتيح (🔑 3 مفاتيح بالأسفل):</strong> بمجرد مرورك أو وقوفك على خانة مفتاح غير مأخوذة تلتقط المفتاح تلقائياً. إذا وقفت على خانة مفتاح ومعك مفتاح بالفعل تحصل على <strong>رمية إضافية</strong>.</li>
+      <li><strong>فتحة العلية المقفلة:</strong> للعبور إلى العلية تحتاج مفتاحاً (أو حسب الإعداد: أول مفتاح يفتحها للجميع). وإذا وصلت بدون مفتاح تقدر تحاول كسر القفل برمي <strong>5 أو 6</strong> أو الرجوع 3 خانات.</li>
+      <li><strong>خانات الاستفهام (؟):</strong> تسحب كرت حدث من الكومة البنفسجية وتنفّذ تأثيره فوراً.</li>
+      <li><strong>خانات الخطر (!):</strong> تسحب كرت عقوبة/مفاجأة من كومة العلية القاسية! وكذلك <strong>الخانات الحمراء في العلية</strong> (إذا كان الخيار مفعلاً).</li>
+      <li><strong>خانة العكس (↺):</strong> تعكس اتجاهك، فرميتك القادمة ترجعك للخلف بمقدار الرقم!</li>
+      <li><strong>القبو (THE BASEMENT):</strong> إذا رماك كرت للقبو، لا تخرج إلا برمي <strong>رقم زوجي (2 أو 4 أو 6)</strong> في دورك القادم.</li>
+      <li><strong>كرت «تخفي عبقري» (🛡):</strong> يحفظك تلقائياً من العقوبة القادمة ويلغيها!</li>
+    </ul>
+    <button class="btn btn-teal" style="width:100%;" id="btnCloseRules">فهمت، يلا نلعب!</button>
+  </div>
+</div>
+
+<!-- VICTORY MODAL -->
+<div class="modal-backdrop hidden" id="winModal">
+  <div class="info-modal win-modal">
+    <h3>🎉 هربت بنجاح!</h3>
+    <div class="win-token" id="winToken"></div>
+    <h2 id="winName" style="font-family:'Lalezar',sans-serif;font-size:2rem;margin:0;color:var(--ink);">—</h2>
+    <p id="winStats" style="font-weight:700;color:var(--navy-soft);margin:8px 0 16px;"></p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-lg btn-primary" id="btnPlayAgain">🔄 جولة جديدة</button>
+      <button class="btn btn-lg btn-teal" id="btnBackSetup">⚙️ تغيير اللاعبين</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. SELECTABLE MINIATURE TOKENS (inspired by photo)
+     ========================================================= */
+  const TOKENS = [
+    {
+      id: 'newspaper',
+      name: 'اللفافة',
+      desc: 'جريدة ملفوفة على قاعدة حمراء',
+      color: '#C75146',
+      svg: () => `
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>
+          <ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>
+          <g transform="rotate(-38 40 38)">
+            <rect x="26" y="16" width="28" height="44" rx="9" fill="#D9D2C0" stroke="#1A232B" stroke-width="3"/>
+            <path d="M27 29 H53 M27 42 H53" stroke="#5A554A" stroke-width="2"/>
+            <rect x="26" y="33" width="28" height="6" fill="#4B4F54" stroke="#1A232B" stroke-width="2"/>
+            <ellipse cx="40" cy="18" rx="13" ry="5.5" fill="#EDE7D6" stroke="#1A232B" stroke-width="2.5"/>
+            <ellipse cx="40" cy="18" rx="6" ry="2.6" fill="#3C3B38"/>
+            <path d="M31 24 C30 35, 31 48, 32 54" stroke="#FFFFFF" stroke-width="2" opacity="0.55" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>`
+    },
+    {
+      id: 'decanter',
+      name: 'القارورة',
+      desc: 'قارورة عنبرية بمقبض داكن',
+      color: '#D98E2B',
+      svg: () => `
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>
+          <ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>
+          <path d="M26 52 C14 38, 18 14, 40 13 C62 14, 66 38, 54 52" fill="none" stroke="#2D231E" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M28 52 C18 39, 21 17, 40 16 C59 17, 62 39, 52 52" fill="none" stroke="#5A4236" stroke-width="2" stroke-linecap="round"/>
+          <rect x="34" y="21" width="12" height="7" rx="2" fill="#8C4E19" stroke="#1A232B" stroke-width="2.5"/>
+          <rect x="36" y="27" width="8" height="7" fill="#D98E2B" stroke="#1A232B" stroke-width="2.2"/>
+          <path d="M27 42 C27 33, 53 33, 53 42 L51 56 C51 60, 29 60, 29 56 Z" fill="#C9721D" stroke="#1A232B" stroke-width="3"/>
+          <path d="M31 44 C31 38, 49 38, 49 44 L48 53 C48 56, 32 56, 32 53 Z" fill="#E8A944" opacity="0.9"/>
+          <path d="M34 40 V52" stroke="#FFF6D6" stroke-width="2.6" stroke-linecap="round" opacity="0.7"/>
+        </svg>`
+    },
+    {
+      id: 'pot',
+      name: 'القدر المعدني',
+      desc: 'قدر معدني مجوّف على قاعدة حمراء',
+      color: '#6F7D85',
+      svg: () => `
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="64" rx="26" ry="10" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>
+          <ellipse cx="40" cy="59" rx="25" ry="9" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>
+          <rect x="19" y="34" width="6" height="8" rx="2" fill="#6F7D85" stroke="#1A232B" stroke-width="2.2"/>
+          <rect x="55" y="34" width="6" height="8" rx="2" fill="#6F7D85" stroke="#1A232B" stroke-width="2.2"/>
+          <path d="M23 30 H57 L55 54 C55 59, 25 59, 25 54 Z" fill="#849199" stroke="#1A232B" stroke-width="3"/>
+          <path d="M28 38 V53" stroke="#E8EFF2" stroke-width="3" opacity="0.6" stroke-linecap="round"/>
+          <path d="M47 38 V53" stroke="#39444B" stroke-width="3" opacity="0.5" stroke-linecap="round"/>
+          <ellipse cx="40" cy="30" rx="17" ry="6.5" fill="#B6C0C6" stroke="#1A232B" stroke-width="2.8"/>
+          <ellipse cx="40" cy="30" rx="12" ry="4" fill="#232B30"/>
+        </svg>`
+    },
+    {
+      id: 'bottle',
+      name: 'الزجاجة الذهبية',
+      desc: 'زجاجة طويلة واقفة باللون الذهبي',
+      color: '#E8B944',
+      svg: () => `
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>
+          <ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>
+          <rect x="35" y="8" width="10" height="5" rx="1.5" fill="#6D4520" stroke="#1A232B" stroke-width="2"/>
+          <path d="M35 13 L45 13 L46 27 C51 31, 52 35, 52 40 L52 57 C52 60, 28 60, 28 57 L28 40 C28 35, 29 31, 34 27 Z" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>
+          <rect x="29.5" y="39" width="21" height="11" fill="#F3E8CE" stroke="#1A232B" stroke-width="2"/>
+          <path d="M33 44 H47" stroke="#BA3932" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M32 31 C31 35, 31 37, 31 38" stroke="#FFF7DC" stroke-width="2.5" opacity="0.8" stroke-linecap="round"/>
+        </svg>`
+    },
+    {
+      id: 'bat',
+      name: 'المضرب الخشبي',
+      desc: 'مضرب بيسبول خشبي واقف',
+      color: '#8C5B35',
+      svg: () => `
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>
+          <ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>
+          <g transform="rotate(8 40 38)">
+            <path d="M33 11 C33 7, 47 7, 47 11 L45 34 L42 57 L44 59 L36 59 L38 57 L35 34 Z" fill="#C48952" stroke="#1A232B" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M36 46 H44 M36 50 H44 M37 54 H43" stroke="#1A232B" stroke-width="2.4"/>
+            <path d="M37 14 V33" stroke="#F0CFA3" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          </g>
+        </svg>`
+    },
+    {
+      id: 'lantern',
+      name: 'الفانوس العتيق',
+      desc: 'قطعة سادسة إضافية لستة لاعبين',
+      color: '#4E8880',
+      svg: () => `
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="64" rx="25" ry="9.5" fill="#8C2621" stroke="#1A232B" stroke-width="3"/>
+          <ellipse cx="40" cy="59" rx="24" ry="8.5" fill="#BA3932" stroke="#1A232B" stroke-width="3"/>
+          <path d="M30 20 C30 10, 50 10, 50 20" fill="none" stroke="#1A232B" stroke-width="3"/>
+          <path d="M27 24 H53 L50 20 H30 Z" fill="#4E8880" stroke="#1A232B" stroke-width="2.5"/>
+          <rect x="29" y="24" width="22" height="25" rx="3" fill="#FFF0A8" stroke="#1A232B" stroke-width="2.8"/>
+          <path d="M40 31 C45 36, 44 43, 40 44 C36 43, 35 36, 40 31 Z" fill="#E87A24" stroke="#1A232B" stroke-width="1.8"/>
+          <path d="M29 24 V49 M51 24 V49" stroke="#1A232B" stroke-width="2.5"/>
+          <rect x="25" y="49" width="30" height="9" rx="2" fill="#4E8880" stroke="#1A232B" stroke-width="2.8"/>
+        </svg>`
+    }
+  ];
+
+  /* =========================================================
+     2. DEFAULT BOARD PATH COORDINATES — mapped to attached board
+        (80 tiles: index 0 = START HERE, index 79 = top of escape ladder)
+     ========================================================= */
+  const DEFAULT_TILES = [
+    // Ground floor bottom row (left -> right)
+    { id: 0,  x: 20.7, y: 76.9, type: 'start',    zone: 'ground' },
+    { id: 1,  x: 25.6, y: 77.0, type: 'teal',     zone: 'ground' },
+    { id: 2,  x: 29.9, y: 77.0, type: 'red',      zone: 'ground' },
+    { id: 3,  x: 34.0, y: 77.0, type: 'teal',     zone: 'ground' },
+    { id: 4,  x: 38.3, y: 77.0, type: 'question', zone: 'ground' },
+    { id: 5,  x: 42.8, y: 77.0, type: 'red',      zone: 'ground' },
+    { id: 6,  x: 46.9, y: 77.0, type: 'teal',     zone: 'ground' },
+    { id: 7,  x: 51.1, y: 77.0, type: 'red',      zone: 'ground' },
+    { id: 8,  x: 55.6, y: 77.0, type: 'key',      zone: 'ground' },
+    { id: 9,  x: 60.1, y: 77.0, type: 'teal',     zone: 'ground' },
+    { id: 10, x: 64.3, y: 77.0, type: 'red',      zone: 'ground' },
+    { id: 11, x: 68.5, y: 77.0, type: 'teal',     zone: 'ground' },
+    { id: 12, x: 72.9, y: 77.0, type: 'question', zone: 'ground' },
+    // Kitchen far-right curve (bottom -> middle)
+    { id: 13, x: 77.2, y: 75.7, type: 'red',      zone: 'ground' },
+    { id: 14, x: 80.3, y: 73.3, type: 'teal',     zone: 'ground' },
+    { id: 15, x: 82.2, y: 70.1, type: 'red',      zone: 'ground' },
+    { id: 16, x: 82.6, y: 67.2, type: 'question', zone: 'ground' },
+    { id: 17, x: 81.3, y: 64.4, type: 'teal',     zone: 'ground' },
+    { id: 18, x: 78.5, y: 62.3, type: 'red',      zone: 'ground' },
+    { id: 19, x: 74.5, y: 61.3, type: 'teal',     zone: 'ground' },
+    // Middle horizontal divider (right -> left)
+    { id: 20, x: 70.0, y: 61.3, type: 'red',      zone: 'second' },
+    { id: 21, x: 65.5, y: 61.3, type: 'teal',     zone: 'second' },
+    { id: 22, x: 60.8, y: 61.3, type: 'red',      zone: 'second' },
+    { id: 23, x: 55.7, y: 61.3, type: 'question', zone: 'second' },
+    { id: 24, x: 50.3, y: 61.3, type: 'teal',     zone: 'second' },
+    { id: 25, x: 45.0, y: 61.3, type: 'red',      zone: 'second' },
+    { id: 26, x: 39.7, y: 61.3, type: 'teal',     zone: 'second' },
+    { id: 27, x: 34.2, y: 61.3, type: 'key',      zone: 'second' },
+    // Far-left bedroom curve
+    { id: 28, x: 29.2, y: 61.2, type: 'red',      zone: 'second' },
+    { id: 29, x: 24.6, y: 60.3, type: 'teal',     zone: 'second' },
+    { id: 30, x: 20.9, y: 58.0, type: 'red',      zone: 'second' },
+    { id: 31, x: 18.3, y: 55.0, type: 'teal',     zone: 'second' },
+    { id: 32, x: 17.4, y: 51.8, type: 'question', zone: 'second' },
+    { id: 33, x: 18.3, y: 48.5, type: 'red',      zone: 'second' },
+    { id: 34, x: 21.2, y: 45.7, type: 'teal',     zone: 'second' },
+    { id: 35, x: 25.3, y: 44.6, type: 'red',      zone: 'second' },
+    { id: 36, x: 29.8, y: 44.5, type: 'teal',     zone: 'second' },
+    { id: 37, x: 34.2, y: 44.5, type: 'red',      zone: 'second' },
+    // Second floor upper row (left -> right)
+    { id: 38, x: 38.6, y: 44.5, type: 'question', zone: 'second' },
+    { id: 39, x: 43.2, y: 44.5, type: 'teal',     zone: 'second' },
+    { id: 40, x: 47.7, y: 44.5, type: 'red',      zone: 'second' },
+    { id: 41, x: 51.8, y: 44.5, type: 'teal',     zone: 'second' }, // Optional blue Reverse tile
+    { id: 42, x: 55.8, y: 44.5, type: 'red',      zone: 'second' },
+    { id: 43, x: 60.0, y: 44.5, type: 'key',      zone: 'second' },
+    { id: 44, x: 64.8, y: 44.5, type: 'teal',     zone: 'second' },
+    { id: 45, x: 69.5, y: 44.4, type: 'red',      zone: 'second' },
+    { id: 46, x: 73.9, y: 43.9, type: 'teal',     zone: 'second' },
+    // Attic hatch curve up into attic
+    { id: 47, x: 77.4, y: 42.2, type: 'red',      zone: 'second' },
+    { id: 48, x: 79.5, y: 39.6, type: 'teal',     zone: 'second' }, // HATCH GATE
+    { id: 49, x: 80.1, y: 37.4, type: 'red',      zone: 'attic' },
+    { id: 50, x: 79.5, y: 35.8, type: 'question', zone: 'attic' },
+    // Lower attic row (right -> left)
+    { id: 51, x: 74.8, y: 35.8, type: 'teal',     zone: 'attic' },
+    { id: 52, x: 70.6, y: 35.8, type: 'red',      zone: 'attic' },
+    { id: 53, x: 66.7, y: 35.8, type: 'teal',     zone: 'attic' },
+    { id: 54, x: 62.7, y: 35.5, type: 'question', zone: 'attic' },
+    { id: 55, x: 57.2, y: 35.6, type: 'red',      zone: 'attic' },
+    { id: 56, x: 51.8, y: 35.9, type: 'teal',     zone: 'attic' },
+    { id: 57, x: 46.8, y: 36.3, type: 'red',      zone: 'attic' },
+    { id: 58, x: 42.2, y: 36.6, type: 'teal',     zone: 'attic' },
+    { id: 59, x: 37.6, y: 36.8, type: 'hazard',   zone: 'attic' },
+    // Left attic hairpin curve
+    { id: 60, x: 32.8, y: 37.0, type: 'red',      zone: 'attic' },
+    { id: 61, x: 27.8, y: 36.7, type: 'teal',     zone: 'attic' },
+    { id: 62, x: 23.9, y: 34.8, type: 'red',      zone: 'attic' },
+    { id: 63, x: 23.4, y: 32.0, type: 'teal',     zone: 'attic' },
+    { id: 64, x: 26.3, y: 29.8, type: 'question', zone: 'attic' },
+    // Upper attic row (left -> right toward skylight)
+    { id: 65, x: 30.7, y: 28.5, type: 'teal',     zone: 'attic' },
+    { id: 66, x: 34.5, y: 27.5, type: 'red',      zone: 'attic' },
+    { id: 67, x: 38.2, y: 26.6, type: 'hazard',   zone: 'attic' },
+    { id: 68, x: 42.3, y: 25.9, type: 'teal',     zone: 'attic' },
+    { id: 69, x: 46.6, y: 25.3, type: 'red',      zone: 'attic' },
+    { id: 70, x: 50.9, y: 24.8, type: 'teal',     zone: 'attic' },
+    { id: 71, x: 55.5, y: 24.2, type: 'question', zone: 'attic' },
+    { id: 72, x: 60.0, y: 23.6, type: 'hazard',   zone: 'attic' },
+    { id: 73, x: 65.2, y: 22.9, type: 'red',      zone: 'attic' },
+    // Exterior roof slope -> top of exterior ladder
+    { id: 74, x: 72.0, y: 22.1, type: 'teal',     zone: 'roof' },
+    { id: 75, x: 76.5, y: 23.0, type: 'red',      zone: 'roof' },
+    { id: 76, x: 80.6, y: 24.9, type: 'teal',     zone: 'roof' },
+    { id: 77, x: 84.4, y: 27.3, type: 'red',      zone: 'roof' },
+    { id: 78, x: 88.0, y: 30.0, type: 'hazard',   zone: 'roof' },
+    { id: 79, x: 91.3, y: 33.3, type: 'finish',   zone: 'roof' }
+  ];
+
+  const HATCH_INDEX = 48;
+  const REVERSE_OPTIONAL_INDEX = 41;
+  const KEY_INDICES = [8, 27, 43];
+  const BASEMENT_POS = { x: 66.5, y: 89.2 };
+
+  const ZONE_LABELS = {
+    ground: 'الدور الأرضي',
+    second: 'الدور الثاني',
+    attic: 'العلية المظلمة',
+    roof: 'السطح الخارجي',
+    basement: 'القبو!'
+  };
+
+  /* =========================================================
+     3. RETRO CARD ART (1950s SVG illustrations matching board)
+     ========================================================= */
+  function cardArtSvg(kind) {
+    const bg = (c, extra = '') => `<svg viewBox="0 0 280 210" xmlns="http://www.w3.org/2000/svg"><rect width="280" height="210" fill="${c}"/>${extra}</svg>`;
+    switch (kind) {
+      case 'daddy_call': return bg('#BA3932', `
+        <rect x="20" y="25" width="70" height="185" fill="#8E2520" stroke="#1A232B" stroke-width="4"/>
+        <rect x="190" y="20" width="75" height="190" fill="#A5312B" stroke="#1A232B" stroke-width="4"/>
+        <circle cx="205" cy="128" r="5" fill="#E8B944" stroke="#1A232B" stroke-width="2"/>
+        <path d="M180 78 Q195 100 180 122 M195 66 Q216 100 195 134" stroke="#F3E8CE" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M72 210 C72 155, 178 155, 178 210 Z" fill="#4E8880" stroke="#1A232B" stroke-width="4"/>
+        <rect x="108" y="138" width="32" height="26" fill="#F0C09B" stroke="#1A232B" stroke-width="3"/>
+        <ellipse cx="126" cy="100" rx="34" ry="40" fill="#F0C09B" stroke="#1A232B" stroke-width="4"/>
+        <path d="M90 92 C88 55, 162 48, 160 88 C148 70, 118 68, 102 80 Z" fill="#1F2A33" stroke="#1A232B" stroke-width="3"/>
+        <circle cx="115" cy="96" r="5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="116" cy="96" r="2.2" fill="#1A232B"/>
+        <circle cx="139" cy="96" r="5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="140" cy="96" r="2.2" fill="#1A232B"/>
+        <path d="M107 84 L123 86 M132 86 L149 82" stroke="#1A232B" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="130" cy="118" rx="13" ry="11" fill="#8E2520" stroke="#1A232B" stroke-width="3"/>
+        <path d="M150 116 Q172 108 164 132 Q156 144 146 132 Z" fill="#F0C09B" stroke="#1A232B" stroke-width="3"/>
+      `);
+      case 'key': return bg('#4E8880', `
+        <rect x="0" y="130" width="280" height="80" fill="#35625C"/>
+        <path d="M35 190 L130 135 L250 175 L155 205 Z" fill="#C95F3A" stroke="#1A232B" stroke-width="3.5"/>
+        <path d="M165 148 L245 145 L250 175 L180 170 Z" fill="#E8A27A" stroke="#1A232B" stroke-width="3"/>
+        <g transform="translate(140 82) rotate(-25)">
+          <circle cx="-38" cy="0" r="22" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>
+          <circle cx="-38" cy="0" r="9" fill="#4E8880" stroke="#1A232B" stroke-width="3"/>
+          <rect x="-16" y="-6" width="66" height="12" rx="3" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>
+          <rect x="28" y="6" width="9" height="18" rx="2" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>
+          <rect x="41" y="6" width="9" height="13" rx="2" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>
+        </g>
+        <path d="M90 36 L94 46 L104 50 L94 54 L90 64 L86 54 L76 50 L86 46 Z" fill="#FFF3C4"/>
+        <path d="M210 38 L213 45 L220 48 L213 51 L210 58 L207 51 L200 48 L207 45 Z" fill="#FFF3C4"/>
+      `);
+      case 'hide': return bg('#E8B944', `
+        <rect x="45" y="18" width="190" height="192" fill="#F3E8CE" stroke="#1A232B" stroke-width="4"/>
+        <rect x="52" y="25" width="76" height="180" fill="#EADBB7" stroke="#1A232B" stroke-width="3"/>
+        <rect x="132" y="25" width="96" height="180" fill="#2C3B47" stroke="#1A232B" stroke-width="3"/>
+        <circle cx="156" cy="96" r="24" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/>
+        <path d="M133 88 C134 65, 178 65, 180 88 C166 76, 146 77, 133 88 Z" fill="#5A3921" stroke="#1A232B" stroke-width="2.5"/>
+        <circle cx="148" cy="94" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="146" cy="94" r="2" fill="#1A232B"/>
+        <circle cx="164" cy="94" r="4.5" fill="#fff" stroke="#1A232B" stroke-width="2"/><circle cx="162" cy="94" r="2" fill="#1A232B"/>
+        <rect x="152" y="103" width="9" height="24" rx="4.5" fill="#F0C09B" stroke="#1A232B" stroke-width="2.5"/>
+        <rect x="135" y="122" width="46" height="65" rx="8" fill="#4E8880" stroke="#1A232B" stroke-width="3"/>
+        <rect x="176" y="25" width="52" height="180" fill="#EADBB7" stroke="#1A232B" stroke-width="3"/>
+        <path d="M188 110 V128" stroke="#1A232B" stroke-width="4" stroke-linecap="round"/>
+      `);
+      case 'spider': return bg('#1F2A33', `
+        <path d="M0 0 L80 65 M0 40 L60 95 M280 0 L200 75" stroke="#5A6C7A" stroke-width="2"/>
+        <path d="M165 0 V78" stroke="#F3E8CE" stroke-width="2.5"/>
+        <g transform="translate(165 92)">
+          <path d="M-20 -6 Q-45 -30 -55 -6 M-22 2 Q-52 -4 -58 18 M-18 12 Q-46 28 -44 46 M20 -6 Q45 -30 55 -6 M22 2 Q52 -4 58 18 M18 12 Q46 28 44 46" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="0" cy="4" rx="22" ry="18" fill="#111" stroke="#F3E8CE" stroke-width="2"/>
+          <circle cx="-7" cy="2" r="4.5" fill="#fff"/><circle cx="-7" cy="2" r="2" fill="#BA3932"/>
+          <circle cx="7" cy="2" r="4.5" fill="#fff"/><circle cx="7" cy="2" r="2" fill="#BA3932"/>
+        </g>
+        <path d="M35 210 L48 160 L82 145 L105 162 L98 210 Z" fill="#BA3932" stroke="#1A232B" stroke-width="3.5"/>
+        <circle cx="78" cy="118" r="24" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/>
+        <path d="M53 108 C54 78, 96 78, 102 106 C90 95, 68 95, 53 108 Z" fill="#1A232B"/>
+        <ellipse cx="83" cy="127" rx="9" ry="7" fill="#8E2520" stroke="#1A232B" stroke-width="2"/>
+        <circle cx="73" cy="114" r="4" fill="#fff" stroke="#1A232B" stroke-width="1.5"/>
+        <circle cx="88" cy="114" r="4" fill="#fff" stroke="#1A232B" stroke-width="1.5"/>
+        <path d="M110 88 L122 76 M118 102 L134 98" stroke="#E8B944" stroke-width="3.5" stroke-linecap="round"/>
+      `);
+      case 'run': return bg('#4E8880', `
+        <path d="M20 65 H110 M10 100 H90 M30 135 H100" stroke="#F3E8CE" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+        <rect x="0" y="168" width="280" height="42" fill="#35625C"/>
+        <g transform="translate(155 104)">
+          <circle cx="14" cy="-42" r="21" fill="#F0C09B" stroke="#1A232B" stroke-width="3.5"/>
+          <path d="M-6 -48 C-4 -70, 36 -70, 36 -46 C22 -56, 8 -55, -6 -48 Z" fill="#5A3921" stroke="#1A232B" stroke-width="2.5"/>
+          <circle cx="20" cy="-42" r="3" fill="#1A232B"/>
+          <path d="M-14 -16 L24 -12 L10 30 L-24 22 Z" fill="#C95F3A" stroke="#1A232B" stroke-width="3.5"/>
+          <path d="M-22 22 L-46 58 M6 26 L44 52" stroke="#1F2A33" stroke-width="11" stroke-linecap="round"/>
+          <path d="M20 -4 L48 10 M-8 -8 L-34 12" stroke="#F0C09B" stroke-width="9" stroke-linecap="round"/>
+        </g>
+        <path d="M220 96 L252 96 M240 84 L254 96 L240 108" stroke="#E8B944" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      `);
+      case 'basement': return bg('#162028', `
+        <rect x="20" y="0" width="16" height="90" fill="#526470" stroke="#111" stroke-width="3"/>
+        <rect x="20" y="45" width="240" height="14" fill="#526470" stroke="#111" stroke-width="3"/>
+        <circle cx="140" cy="106" r="46" fill="#2A3A47" stroke="#BA3932" stroke-width="6"/>
+        <rect x="115" y="102" width="50" height="34" rx="5" fill="#E8B944" stroke="#1A232B" stroke-width="3.5"/>
+        <path d="M126 102 V88 C126 74, 154 74, 154 88 V102" fill="none" stroke="#E8B944" stroke-width="6"/>
+        <circle cx="140" cy="117" r="5" fill="#1A232B"/>
+        <path d="M140 119 V127" stroke="#1A232B" stroke-width="3"/>
+        <rect x="40" y="156" width="50" height="44" rx="4" fill="#5D4029" stroke="#1A232B" stroke-width="3"/>
+        <rect x="195" y="156" width="50" height="44" rx="4" fill="#5D4029" stroke="#1A232B" stroke-width="3"/>
+      `);
+      case 'reverse': return bg('#3E779A', `
+        <circle cx="140" cy="105" r="70" fill="#2B5671" stroke="#1A232B" stroke-width="4"/>
+        <path d="M180 105 A40 40 0 1 1 162 72" fill="none" stroke="#F3E8CE" stroke-width="14" stroke-linecap="round"/>
+        <path d="M146 52 L175 74 L144 88 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="3" stroke-linejoin="round"/>
+      `);
+      case 'swap': return bg('#7B6195', `
+        <circle cx="85" cy="108" r="32" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>
+        <circle cx="195" cy="108" r="32" fill="#C95F3A" stroke="#1A232B" stroke-width="4"/>
+        <path d="M98 62 Q140 30 182 62" fill="none" stroke="#F3E8CE" stroke-width="7" stroke-linecap="round"/>
+        <path d="M172 46 L186 64 L164 66" fill="none" stroke="#F3E8CE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M182 154 Q140 186 98 154" fill="none" stroke="#F3E8CE" stroke-width="7" stroke-linecap="round"/>
+        <path d="M108 170 L94 152 L116 150" fill="none" stroke="#F3E8CE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      `);
+      case 'creak': return bg('#C95F3A', `
+        <rect x="0" y="135" width="280" height="75" fill="#7D3E24" stroke="#1A232B" stroke-width="4"/>
+        <path d="M0 155 H280 M0 180 H280 M90 135 V210 M195 135 V210" stroke="#1A232B" stroke-width="3"/>
+        <path d="M118 148 L128 118 M140 144 L140 105 M162 148 L152 118" stroke="#FFF3C4" stroke-width="5" stroke-linecap="round"/>
+        <path d="M110 86 L170 86 L160 120 L120 120 Z" fill="#1A232B"/>
+        <ellipse cx="140" cy="60" rx="22" ry="12" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>
+        <path d="M70 92 Q90 60 112 72 M210 92 Q190 60 168 72" stroke="#FFF3C4" stroke-width="4" fill="none" stroke-linecap="round"/>
+      `);
+      case 'flashlight': return bg('#1F2A33', `
+        <polygon points="105,104 280,25 280,185" fill="#FFF0A8" opacity="0.9"/>
+        <rect x="28" y="88" width="76" height="32" rx="6" fill="#BA3932" stroke="#1A232B" stroke-width="4"/>
+        <rect x="92" y="80" width="24" height="48" rx="4" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>
+        <circle cx="62" cy="88" r="6" fill="#1A232B"/>
+        <path d="M195 82 L201 94 L214 99 L201 104 L195 116 L189 104 L176 99 L189 94 Z" fill="#E8B944"/>
+      `);
+      case 'roof_slip': return bg('#7BAEB2', `
+        <polygon points="0,120 280,210 0,210" fill="#2A3A47" stroke="#1A232B" stroke-width="4"/>
+        <path d="M40 122 L80 135 M110 145 L150 158 M180 168 L220 181" stroke="#4E6575" stroke-width="4"/>
+        <g transform="translate(155 100) rotate(-32)">
+          <rect x="-26" y="-12" width="52" height="24" rx="10" fill="#E8B944" stroke="#1A232B" stroke-width="3.5"/>
+          <path d="M-28 12 H28" stroke="#F3E8CE" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <path d="M62 84 Q88 60 118 76 M50 100 Q72 82 94 94" stroke="#F3E8CE" stroke-width="4" fill="none" stroke-linecap="round"/>
+      `);
+      case 'box': return bg('#2C3B47', `
+        <rect x="65" y="78" width="150" height="104" rx="4" fill="#C48952" stroke="#1A232B" stroke-width="4"/>
+        <polygon points="65,78 40,46 120,46 140,78" fill="#DDA974" stroke="#1A232B" stroke-width="4"/>
+        <polygon points="140,78 160,46 240,46 215,78" fill="#DDA974" stroke="#1A232B" stroke-width="4"/>
+        <path d="M125 110 L155 140 M155 110 L125 140" stroke="#BA3932" stroke-width="8" stroke-linecap="round"/>
+      `);
+      case 'inspection': return bg('#BA3932', `
+        <circle cx="122" cy="98" r="48" fill="#DCECF0" stroke="#1A232B" stroke-width="8"/>
+        <circle cx="122" cy="98" r="34" fill="none" stroke="#fff" stroke-width="4" opacity="0.7"/>
+        <rect x="155" y="132" width="22" height="62" rx="8" transform="rotate(-40 166 163)" fill="#E8B944" stroke="#1A232B" stroke-width="4"/>
+        <circle cx="122" cy="98" r="14" fill="#1A232B"/>
+        <circle cx="126" cy="94" r="4" fill="#fff"/>
+      `);
+      default: return bg('#7B6195', `
+        <circle cx="140" cy="105" r="56" fill="#E8B944" stroke="#1A232B" stroke-width="5"/>
+        <text x="140" y="128" font-size="78" text-anchor="middle" font-weight="900" fill="#1A232B" font-family="Cairo">?</text>
+      `);
+    }
+  }
+
+  /* =========================================================
+     4. CARD DECKS (? Event Cards & ! Attic/Hazard Cards)
+     ========================================================= */
+  const QUESTION_DECK = [
+    { id:'q1', kind:'good', art:'key', badge:'🔑', title:'مفتاح احتياطي!', flavor:'لقيت مفتاحاً قديماً تحت السجادة!', effect:'خذ مفتاحاً للعلية فوراً (وإذا معك مفتاح، تقدّم 3 خانات)!', fn:'spareKey' },
+    { id:'q2', kind:'ev', art:'daddy_call', badge:'؟', title:'بابا ينادي!', flavor:'سمعت صوته من الصالة: «مين هنا؟!»', effect:'ارجع 3 خانات للخلف للاختباء!', fn:'back3' },
+    { id:'q3', kind:'good', art:'run', badge:'؟', title:'خطوات سريعة!', flavor:'الممر فاضي تماماً.. اركض!', effect:'تقدّم 4 خانات للأمام فوراً!', fn:'fwd4' },
+    { id:'q4', kind:'ev', art:'creak', badge:'؟', title:'صرير الخشب!', flavor:'دعست على لوح خشب طلع صوت عالي!', effect:'قف مكانك دوراً واحداً حتى يهدأ الوضع.', fn:'skip1' },
+    { id:'q5', kind:'ev', art:'inspection', badge:'؟', title:'تفتيش مفاجئ!', flavor:'بابا يتفقد الغرف الآن!', effect:'جميع اللاعبين يرجعون خانتين للخلف!', fn:'allBack2' },
+    { id:'q6', kind:'good', art:'hide', badge:'🛡', title:'تخفي عبقري!', flavor:'دخلت الدولاب واختفيت عن الأنظار!', effect:'تحصل على درع يحميك من العقوبة القادمة!', fn:'shield' },
+    { id:'q7', kind:'hazard', art:'basement', badge:'!', title:'المروحة طاحت!', flavor:'تسببت في كارثة وصوت ضخم!', effect:'تذهب مباشرةً إلى القبو (تخرج برقم زوجي)!', fn:'toBasement' },
+    { id:'q8', kind:'ev', art:'reverse', badge:'↺', title:'لخبطة طريق!', flavor:'الظلام دوّخك وضيعت الاتجاه!', effect:'رميتك القادمة ستكون بالعكس للخلف!', fn:'reverse' },
+    { id:'q9', kind:'ev', art:'swap', badge:'؟', title:'تبديل أدوار!', flavor:'الكل يركض في كل اتجاه!', effect:'بدّل مكانك مع اللاعب الذي يسبقك مباشرةً!', fn:'swapAhead' },
+    { id:'q10', kind:'good', art:'run', badge:'؟', title:'فرصة ذهبية!', flavor:'بابا دخل المطبخ وترك الممر!', effect:'تقدّم 2 خانة وارمِ النرد مجدداً!', fn:'fwd2Roll' },
+    { id:'q11', kind:'ev', art:'daddy_call', badge:'؟', title:'همس خافت', flavor:'ظننت أنك سمعت حركة عند الدرج!', effect:'ارجع خانتين للخلف بهدوء.', fn:'back2' },
+    { id:'q12', kind:'good', art:'flashlight', badge:'؟', title:'نور في الظلام!', flavor:'تعرّفت على الطريق المختصر!', effect:'تقدّم 3 خانات للأمام!', fn:'fwd3' },
+    { id:'q13', kind:'ev', art:'box', badge:'؟', title:'لعبة على الأرض!', flavor:'كدت تتعثر بالصندوق وتفضح مكانك!', effect:'تراجع خانة واحدة فقط.', fn:'back1' },
+    { id:'q14', kind:'good', art:'key', badge:'🔑', title:'حظ سعيد!', flavor:'لقيت نسخة مفتاح داخل درج المكتب!', effect:'احصل على مفتاح للعلية (أو تقدّم 2 خانة)!', fn:'spareKey2' }
+  ];
+
+  const HAZARD_DECK = [
+    { id:'h1', kind:'hazard', art:'spider', badge:'!', title:'عنكبوت ضخم!', flavor:'هبط فجأة أمام وجهك في ظلام العلية!', effect:'ارجع 5 خانات للخلف من الخوف!', fn:'back5' },
+    { id:'h2', kind:'hazard', art:'box', badge:'!', title:'صندوق مكسور!', flavor:'تعثرت بكراتين قديمة فوق بعضها!', effect:'تفقد دورك القادم.', fn:'skip1' },
+    { id:'h3', kind:'hazard', art:'basement', badge:'!', title:'سقوط للقبو!', flavor:'انفتح باب أرضي وسقطت في العتمة!', effect:'تذهب إلى القبو (اخرج برقم زوجي)!', fn:'toBasement' },
+    { id:'h4', kind:'good', art:'flashlight', badge:'!', title:'كشاف قديم!', flavor:'وسط الخطر لقيت كشافاً شغّالاً!', effect:'تقدّم 3 خانات للأمام!', fn:'fwd3' },
+    { id:'h5', kind:'hazard', art:'roof_slip', badge:'!', title:'انزلاق خطير!', flavor:'السقف مائل وزلقت رجلك بقوة!', effect:'ارجع 6 خانات للخلف!', fn:'back6' },
+    { id:'h6', kind:'hazard', art:'daddy_call', badge:'!', title:'صوت بابا قريب!', flavor:'يقترب من سلم العلية الآن!', effect:'ارجع 4 خانات للخلف فوراً!', fn:'back4' },
+    { id:'h7', kind:'hazard', art:'reverse', badge:'↺', title:'دوّامة غبار!', flavor:'الغبار لف حولك وفقدت توازنك!', effect:'رميتك القادمة بالعكس للخلف!', fn:'reverse' },
+    { id:'h8', kind:'hazard', art:'creak', badge:'!', title:'لوح خشب مهزوز!', flavor:'سمع البيت كله صوت الدعسة!', effect:'ارجع 3 خانات وقف مكانك دوراً!', fn:'back3Skip' }
+  ];
+
+  /* =========================================================
+     5. AUDIO SYNTH (Web Audio API — zero external assets)
+     ========================================================= */
+  let audioCtx = null;
+  function tone(freq, dur = 0.08, type = 'triangle', vol = 0.09, delay = 0) {
+    if (!state.settings.sound) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
+    } catch (_) {}
+  }
+  const sfx = {
+    hop: () => tone(380 + Math.random()*140, 0.06, 'triangle', 0.07),
+    roll: () => [200,260,310,240,380].forEach((f,i)=>tone(f,0.05,'square',0.04,i*0.06)),
+    key: () => { tone(523,0.09,'triangle',0.1,0); tone(659,0.09,'triangle',0.1,0.09); tone(784,0.18,'triangle',0.11,0.18); },
+    good: () => { tone(440,0.08,'triangle',0.09,0); tone(554,0.08,'triangle',0.09,0.08); tone(659,0.16,'triangle',0.1,0.16); },
+    bad: () => { tone(240,0.14,'sawtooth',0.07,0); tone(175,0.22,'sawtooth',0.07,0.14); },
+    card: () => { tone(330,0.06,'triangle',0.07,0); tone(495,0.08,'triangle',0.08,0.05); },
+    win: () => [523,659,784,1046,784,1046].forEach((f,i)=>tone(f, i===5?0.4:0.12,'triangle',0.12,i*0.11))
+  };
+
+  /* =========================================================
+     6. FALLBACK VINTAGE SVG BOARD (renders if board.jpg absent)
+     ========================================================= */
+  function buildFallbackBoardSvg(tiles) {
+    const svg = document.getElementById('fallbackSvg');
+    const W = 750, H = 1000;
+    const pathD = tiles.map((t, i) => `${i === 0 ? 'M' : 'L'} ${t.x * W / 100} ${t.y * H / 100}`).join(' ');
+    let specials = '';
+    let regulars = '';
+    tiles.forEach((t, i) => {
+      const cx = t.x * W / 100, cy = t.y * H / 100;
+      if (t.type === 'red' || t.type === 'teal' || t.type === 'start' || t.type === 'finish') {
+        const col = t.type === 'red' ? '#BA3932' : t.type === 'teal' ? '#4E8880' : t.type === 'start' ? '#F3E8CE' : '#4E8880';
+        regulars += `<circle cx="${cx}" cy="${cy}" r="14" fill="${col}" stroke="#1A232B" stroke-width="2.5"/>`;
+      }
+      if (t.type === 'start') {
+        specials += `<rect x="${cx-20}" y="${cy-20}" width="40" height="40" rx="4" fill="#F3E8CE" stroke="#1A232B" stroke-width="3"/>
+          <text x="${cx}" y="${cy-3}" font-size="9.5" text-anchor="middle" font-weight="900" fill="#1A232B">START</text>
+          <text x="${cx}" y="${cy+9}" font-size="9.5" text-anchor="middle" font-weight="900" fill="#1A232B">HERE</text>`;
+      } else if (t.type === 'question') {
+        specials += `<circle cx="${cx}" cy="${cy}" r="19" fill="#7B6195" stroke="#1A232B" stroke-width="3"/>
+          <circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="#F3E8CE" stroke-width="2"/>
+          <text x="${cx}" y="${cy+7}" font-size="22" text-anchor="middle" font-weight="900" fill="#F3E8CE">?</text>`;
+      } else if (t.type === 'key') {
+        specials += `<circle cx="${cx}" cy="${cy}" r="19" fill="#E8B944" stroke="#1A232B" stroke-width="3"/>
+          <circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="#1A232B" stroke-width="1.5"/>
+          <text x="${cx}" y="${cy+6}" font-size="16" text-anchor="middle">🔑</text>`;
+      } else if (t.type === 'hazard') {
+        specials += `<rect x="${cx-15}" y="${cy-15}" width="30" height="30" rx="4" fill="#1F2A33" stroke="#F3E8CE" stroke-width="2.5"/>
+          <text x="${cx}" y="${cy+8}" font-size="22" text-anchor="middle" font-weight="900" fill="#F3E8CE">!</text>`;
+      }
+    });
+
+    svg.innerHTML = `
+      <rect width="750" height="1000" fill="#7BAEB2"/>
+      <ellipse cx="90" cy="185" rx="68" ry="22" fill="#F3E8CE" opacity="0.9"/>
+      <ellipse cx="670" cy="165" rx="70" ry="22" fill="#F3E8CE" opacity="0.9"/>
+      <rect y="885" width="750" height="115" fill="#7B9B5F"/>
+      <!-- Picket fences -->
+      ${[12,26,40,54,68,676,690,704,718,732].map(x=>`<rect x="${x}" y="810" width="9" height="80" fill="#F3E8CE"/>`).join('')}
+      <!-- Banner -->
+      <path d="M165 65 Q375 18 585 65 L568 128 Q375 82 182 128 Z" fill="#F3E8CE" stroke="#1A232B" stroke-width="4"/>
+      <text x="375" y="96" font-family="Bungee,sans-serif" font-size="42" text-anchor="middle" fill="#1A232B">DADDY'S HOME!</text>
+      <!-- House body -->
+      <polygon points="62,360 375,126 688,360" fill="#1F2A33" stroke="#C95F3A" stroke-width="10"/>
+      <rect x="92" y="403" width="566" height="552" fill="#C95F3A" stroke="#1A232B" stroke-width="4"/>
+      <!-- Attic interior -->
+      <polygon points="105,400 375,152 645,400" fill="#1C242B" stroke="#1A232B" stroke-width="3"/>
+      <text x="375" y="318" font-size="18" font-weight="900" text-anchor="middle" fill="#F3E8CE">THE ATTIC</text>
+      <!-- Second floor rooms -->
+      <rect x="102" y="410" width="270" height="182" fill="#C95F3A"/>
+      <rect x="380" y="410" width="268" height="182" fill="#E8B944"/>
+      <!-- Ground floor rooms -->
+      <rect x="102" y="600" width="270" height="202" fill="#A9322C"/>
+      <rect x="380" y="600" width="268" height="202" fill="#4E8880"/>
+      <!-- Silhouettes -->
+      <rect x="180" y="505" width="110" height="55" rx="6" fill="#F3E8CE" opacity="0.88"/>
+      <rect x="405" y="480" width="60" height="100" fill="#F3E8CE" opacity="0.85"/>
+      <rect x="145" y="700" width="95" height="45" rx="6" fill="#F3E8CE" opacity="0.88"/>
+      <rect x="260" y="690" width="50" height="45" rx="4" fill="#F3E8CE" opacity="0.88"/>
+      <rect x="392" y="675" width="44" height="80" fill="#F3E8CE" opacity="0.88"/>
+      <!-- Start Box & Basement -->
+      <rect x="102" y="810" width="270" height="135" fill="#7BAEB2" stroke="#1A232B" stroke-width="3"/>
+      <rect x="235" y="824" width="122" height="108" rx="8" fill="#F3E8CE"/>
+      <text x="168" y="906" font-family="Bungee,sans-serif" font-size="16" text-anchor="middle" fill="#1A232B">DADDY'S</text>
+      <text x="168" y="925" font-family="Bungee,sans-serif" font-size="16" text-anchor="middle" fill="#1A232B">HOME!</text>
+      <rect x="380" y="810" width="268" height="135" fill="#233039" stroke="#1A232B" stroke-width="3"/>
+      <text x="514" y="932" font-size="15" font-weight="900" text-anchor="middle" fill="#F3E8CE">THE BASEMENT</text>
+      <!-- Exterior ladder -->
+      <rect x="668" y="340" width="38" height="480" fill="none" stroke="#1A232B" stroke-width="5"/>
+      <rect x="671" y="340" width="32" height="480" fill="none" stroke="#C48952" stroke-width="3"/>
+      ${Array.from({length:18},(_,i)=>`<line x1="668" y1="${355+i*26}" x2="706" y2="${355+i*26}" stroke="#C48952" stroke-width="5"/>`).join('')}
+      <!-- Path Ribbon -->
+      <path d="${pathD}" fill="none" stroke="#1A232B" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${pathD}" fill="none" stroke="#F3E8CE" stroke-width="37" stroke-linecap="round" stroke-linejoin="round"/>
+      ${regulars}
+      ${specials}
+    `;
+  }
+
+  /* =========================================================
+     7. STATE & STORAGE
+     ========================================================= */
+  const SAVE_KEY = 'daddys_home_game_v1';
+  const CALIB_KEY = 'daddys_home_tiles_v1';
+
+  let boardMode = 'loading'; // 'img' | 'svg'
+  let tiles = loadCalibratedTiles();
+  let setupCount = 4;
+  let setupPlayers = [
+    { name: 'لاعب 1', tokenId: 'newspaper' },
+    { name: 'لاعب 2', tokenId: 'decanter' },
+    { name: 'لاعب 3', tokenId: 'pot' },
+    { name: 'لاعب 4', tokenId: 'bottle' },
+    { name: 'لاعب 5', tokenId: 'bat' },
+    { name: 'لاعب 6', tokenId: 'lantern' }
+  ];
+
+  let state = {
+    started: false,
+    players: [],
+    turn: 0,
+    turnsPlayed: 0,
+    cardsDrawn: 0,
+    keysOnBoard: [...KEY_INDICES],
+    hatchOpen: false,
+    log: [],
+    lastDie: 1,
+    winnerId: null,
+    settings: { keyRule: 'each', reverseTile: true, atticDanger: true, sound: true }
+  };
+
+  let undoStack = [];
+  let isBusy = false;
+  let calibMode = false;
+  let calibSelectedId = 0;
+
+  function loadCalibratedTiles() {
+    try {
+      const raw = localStorage.getItem(CALIB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === DEFAULT_TILES.length) return parsed;
+      }
+    } catch (_) {}
+    return DEFAULT_TILES.map(t => ({ ...t }));
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const getToken = id => TOKENS.find(t => t.id === id) || TOKENS[0];
+  const getActiveTile = idx => {
+    const t = { ...tiles[idx] };
+    if (state.settings.reverseTile && idx === REVERSE_OPTIONAL_INDEX) t.type = 'reverse';
+    return t;
+  };
+
+  function saveGame() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+  function pushUndo() {
+    const snap = JSON.stringify(state);
+    undoStack.push(snap);
+    if (undoStack.length > 10) undoStack.shift();
+    document.getElementById('btnUndo').disabled = false;
+  }
+
+  function addLog(text, cls = '') {
+    state.log.unshift({ text, cls });
+    if (state.log.length > 35) state.log.pop();
+  }
+
+  /* =========================================================
+     8. BOARD IMAGE DETECTION & UPLOAD
+     ========================================================= */
+  function detectBoardImage() {
+    const img = document.getElementById('boardImg');
+    const fb = document.getElementById('fallbackSvg');
+    const status = document.getElementById('boardStatusText');
+
+    const trySrc = (src, next) => {
+      const test = new Image();
+      test.onload = () => {
+        img.src = src;
+        img.classList.remove('hidden');
+        fb.classList.add('hidden');
+        boardMode = 'img';
+        status.textContent = `تم تحميل صورة اللوح (${src}) بنجاح ✓`;
+        document.getElementById('boardModeTag').textContent = '80 خانة • صورة اللوح';
+        renderBoard();
+      };
+      test.onerror = () => {
+        if (next) next();
+        else {
+          img.classList.add('hidden');
+          buildFallbackBoardSvg(tiles);
+          fb.classList.remove('hidden');
+          boardMode = 'svg';
+          status.textContent = 'لم يتم العثور على board.jpg — تم تشغيل اللوح الاحتياطي المدمج (يمكنك رفع صورتك بأي وقت).';
+          document.getElementById('boardModeTag').textContent = '80 خانة • لوح مدمج';
+          renderBoard();
+        }
+      };
+      test.src = src;
+    };
+
+    trySrc('board.jpg', () => trySrc('board.png', null));
+  }
+
+  document.getElementById('btnUploadBoard').addEventListener('click', () => {
+    document.getElementById('boardFileInput').click();
+  });
+  document.getElementById('boardFileInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = document.getElementById('boardImg');
+    img.src = url;
+    img.classList.remove('hidden');
+    document.getElementById('fallbackSvg').classList.add('hidden');
+    boardMode = 'img';
+    document.getElementById('boardStatusText').textContent = `تم رفع: ${file.name} ✓`;
+    document.getElementById('boardModeTag').textContent = '80 خانة • صورة مرفوعة';
+    renderBoard();
+  });
+
+  /* =========================================================
+     9. SETUP SCREEN
+     ========================================================= */
+  function renderSetup() {
+    const pills = document.getElementById('countPills');
+    pills.innerHTML = '';
+    for (let n = 2; n <= 6; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (setupCount === n ? ' active' : '');
+      b.textContent = n;
+      b.onclick = () => { setupCount = n; ensureUniqueTokens(); renderSetup(); };
+      pills.appendChild(b);
+    }
+
+    const list = document.getElementById('playersSetupList');
+    list.innerHTML = '';
+    const usedIds = setupPlayers.slice(0, setupCount).map(p => p.tokenId);
+
+    for (let i = 0; i < setupCount; i++) {
+      const p = setupPlayers[i];
+      const tok = getToken(p.tokenId);
+      const card = document.createElement('div');
+      card.className = 'player-setup-card';
+
+      const head = document.createElement('div');
+      head.className = 'player-setup-head';
+      head.innerHTML = `<div class="p-num" style="background:${tok.color}">${i + 1}</div>`;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'p-input';
+      input.maxLength = 16;
+      input.value = p.name;
+      input.placeholder = `اسم اللاعب ${i + 1}`;
+      input.oninput = () => { p.name = input.value; };
+      head.appendChild(input);
+      card.appendChild(head);
+
+      const picker = document.createElement('div');
+      picker.className = 'token-picker';
+      TOKENS.forEach(t => {
+        const isSel = p.tokenId === t.id;
+        const isTaken = !isSel && usedIds.includes(t.id);
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'token-opt' + (isSel ? ' selected' : '') + (isTaken ? ' taken' : '');
+        opt.disabled = isTaken;
+        opt.title = t.desc;
+        opt.innerHTML = `${t.svg()}<span>${esc(t.name)}</span>`;
+        opt.onclick = () => { p.tokenId = t.id; renderSetup(); };
+        picker.appendChild(opt);
+      });
+      card.appendChild(picker);
+      list.appendChild(card);
+    }
+
+    const hasSaved = (() => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw);
+        return s && s.started && !s.winnerId && Array.isArray(s.players) && s.players.length >= 2;
+      } catch (_) { return false; }
+    })();
+    document.getElementById('btnResumeGame').classList.toggle('hidden', !hasSaved);
+  }
+
+  function ensureUniqueTokens() {
+    const used = new Set();
+    for (let i = 0; i < setupCount; i++) {
+      if (used.has(setupPlayers[i].tokenId)) {
+        const free = TOKENS.find(t => !used.has(t.id));
+        if (free) setupPlayers[i].tokenId = free.id;
+      }
+      used.add(setupPlayers[i].tokenId);
+    }
+  }
+
+  function startNewGame() {
+    state = {
+      started: true,
+      players: setupPlayers.slice(0, setupCount).map((p, i) => ({
+        id: i,
+        name: (p.name || '').trim() || `لاعب ${i + 1}`,
+        tokenId: p.tokenId,
+        pos: 0,
+        hasKey: false,
+        shield: false,
+        reversed: false,
+        skipNext: false,
+        inBasement: false,
+        savedPos: 0,
+        blockedAtHatch: false,
+        finished: false
+      })),
+      turn: 0,
+      turnsPlayed: 0,
+      cardsDrawn: 0,
+      keysOnBoard: [...KEY_INDICES],
+      hatchOpen: false,
+      log: [{ text: '🎬 بابا وصل البيت! بدأت رحلة الهروب من START HERE إلى السلم الخارجي.', cls: 'ev' }],
+      lastDie: 1,
+      winnerId: null,
+      settings: {
+        keyRule: document.getElementById('optKeyRule').value,
+        reverseTile: document.getElementById('optReverseTile').checked,
+        atticDanger: document.getElementById('optAtticDanger').checked,
+        sound: state.settings.sound
+      }
+    };
+    undoStack = [];
+    saveGame();
+    showGameScreen();
+  }
+
+  function showGameScreen() {
+    document.getElementById('setupScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.remove('hidden');
+    document.getElementById('btnUndo').classList.remove('hidden');
+    document.getElementById('btnCalib').classList.remove('hidden');
+    document.getElementById('btnReset').classList.remove('hidden');
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+    document.getElementById('legRev').classList.toggle('hidden', !state.settings.reverseTile);
+    renderDie(state.lastDie);
+    renderAll();
+  }
+
+  function showSetupScreen() {
+    calibMode = false;
+    document.getElementById('calibBar').classList.add('hidden');
+    document.getElementById('boardOverlay').classList.remove('calibrating');
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('setupScreen').classList.remove('hidden');
+    document.getElementById('btnUndo').classList.add('hidden');
+    document.getElementById('btnCalib').classList.add('hidden');
+    document.getElementById('btnReset').classList.add('hidden');
+    renderSetup();
+  }
+
+  /* =========================================================
+     10. RENDERING BOARD, PAWNS, SIDEBAR
+     ========================================================= */
+  function renderAll() {
+    renderBoard();
+    renderTurnPanel();
+    renderRoster();
+    renderLog();
+  }
+
+  function renderBoard() {
+    const ov = document.getElementById('boardOverlay');
+    ov.innerHTML = '';
+
+    // 1. Optional blue reverse medallion
+    if (state.settings.reverseTile) {
+      const rt = tiles[REVERSE_OPTIONAL_INDEX];
+      const div = document.createElement('div');
+      div.className = 'board-reverse-marker';
+      div.style.left = rt.x + '%';
+      div.style.top = rt.y + '%';
+      div.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#F3E8CE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><polyline points="17 2 17 7 12 7"/></svg>`;
+      ov.appendChild(div);
+    }
+
+    // 2. Remaining floating keys on board
+    if (state.started) {
+      state.keysOnBoard.forEach(idx => {
+        const t = tiles[idx];
+        const k = document.createElement('div');
+        k.className = 'board-key-marker';
+        k.style.left = t.x + '%';
+        k.style.top = (t.y - 2.2) + '%';
+        k.innerHTML = `<svg viewBox="0 0 36 36"><circle cx="12" cy="18" r="7" fill="#FFE066" stroke="#1A232B" stroke-width="2.5"/><circle cx="12" cy="18" r="2.8" fill="#1A232B"/><rect x="19" y="15.5" width="14" height="5" rx="1.5" fill="#FFE066" stroke="#1A232B" stroke-width="2"/><rect x="25" y="20.5" width="3.5" height="6" fill="#FFE066" stroke="#1A232B" stroke-width="1.6"/><rect x="30" y="20.5" width="3.5" height="4.5" fill="#FFE066" stroke="#1A232B" stroke-width="1.6"/></svg>`;
+        ov.appendChild(k);
+      });
+    }
+
+    // 3. Active player's tile pulse
+    if (state.started && state.players.length && !state.winnerId && !calibMode) {
+      const cur = state.players[state.turn];
+      const pos = cur.inBasement ? BASEMENT_POS : tiles[cur.pos];
+      const pulse = document.createElement('div');
+      pulse.className = 'tile-pulse';
+      pulse.style.left = pos.x + '%';
+      pulse.style.top = pos.y + '%';
+      ov.appendChild(pulse);
+    }
+
+    // 4. Player miniature pawns (clustered cleanly if sharing a tile)
+    if (state.started) {
+      const groups = {};
+      state.players.forEach(p => {
+        const key = p.inBasement ? 'BASE' : 'T' + p.pos;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(p);
+      });
+
+      state.players.forEach(p => {
+        const key = p.inBasement ? 'BASE' : 'T' + p.pos;
+        const grp = groups[key];
+        const idxInGrp = grp.indexOf(p);
+        const total = grp.length;
+        const base = p.inBasement ? BASEMENT_POS : tiles[p.pos];
+
+        let ox = 0, oy = 0;
+        if (total > 1) {
+          const angle = (Math.PI * 2 * idxInGrp) / total - Math.PI / 2;
+          const rad = total === 2 ? 2.1 : 2.8;
+          ox = Math.cos(angle) * rad;
+          oy = Math.sin(angle) * (rad * 0.65);
+        }
+
+        const pawn = document.createElement('div');
+        pawn.className = 'pawn' + (p.id === state.turn && !state.winnerId ? ' active' : '');
+        pawn.id = `pawn-${p.id}`;
+        pawn.style.left = (base.x + ox) + '%';
+        pawn.style.top = (base.y + oy) + '%';
+        const tok = getToken(p.tokenId);
+        pawn.innerHTML = `<div class="pawn-inner"><span class="pawn-tag" style="background:${tok.color}">${esc(p.name)}</span>${tok.svg()}</div>`;
+        ov.appendChild(pawn);
+      });
+    }
+
+    // 5. Calibration dots if active
+    if (calibMode) {
+      tiles.forEach((t, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        const tt = getActiveTile(i).type;
+        dot.className = `calib-dot t-${tt}` + (calibSelectedId === i ? ' selected' : '');
+        dot.style.left = t.x + '%';
+        dot.style.top = t.y + '%';
+        dot.textContent = i;
+        dot.onclick = (ev) => {
+          ev.stopPropagation();
+          calibSelectedId = i;
+          document.getElementById('calibInfo').textContent = `الخانة رقم ${i} محددة (${t.type}) — اضغط موقعها الجديد على اللوح.`;
+          renderBoard();
+        };
+        ov.appendChild(dot);
+      });
+    }
+  }
+
+  function renderTurnPanel() {
+    if (!state.players.length) return;
+    const p = state.players[state.turn];
+    const tok = getToken(p.tokenId);
+    document.getElementById('turnAvatar').innerHTML = tok.svg();
+    document.getElementById('turnName').textContent = p.name;
+
+    const zEl = document.getElementById('turnZone');
+    if (p.inBasement) {
+      zEl.className = 'zone-chip basement';
+      zEl.textContent = '🔒 في القبو (ارمِ رقماً زوجياً للخروج)';
+    } else {
+      const z = tiles[p.pos].zone;
+      zEl.className = 'zone-chip ' + z;
+      zEl.textContent = `${ZONE_LABELS[z]} • خانة ${p.pos} / ${tiles.length - 1}`;
+    }
+
+    const hatchBox = document.getElementById('hatchPrompt');
+    const canChooseHatch = p.blockedAtHatch && !p.inBasement && !isHatchUnlocked(p) && !isBusy && !state.winnerId;
+    hatchBox.classList.toggle('hidden', !canChooseHatch);
+
+    const rollBtn = document.getElementById('btnRoll');
+    rollBtn.disabled = isBusy || !!state.winnerId || calibMode;
+    if (p.inBasement) rollBtn.textContent = '🎲 محاولة الخروج (زوجي)!';
+    else if (p.reversed) rollBtn.textContent = '↺ ارمِ (للخلف)!';
+    else if (p.blockedAtHatch && !isHatchUnlocked(p)) rollBtn.textContent = '🔒 كسر القفل (5 أو 6)';
+    else rollBtn.textContent = '🎲 ارمِ النرد!';
+  }
+
+  function renderRoster() {
+    const list = document.getElementById('rosterList');
+    list.innerHTML = '';
+    const hatchPill = document.getElementById('hatchStatusPill');
+    hatchPill.textContent = (state.settings.keyRule === 'first' && state.hatchOpen) ? '🔓 العلية مفتوحة للجميع' : '🔒 العلية تحتاج مفتاح';
+
+    state.players.forEach(p => {
+      const tok = getToken(p.tokenId);
+      const pct = Math.round((p.pos / (tiles.length - 1)) * 100);
+      const item = document.createElement('div');
+      item.className = 'roster-item' + (p.id === state.turn && !state.winnerId ? ' current' : '');
+
+      const badges = [];
+      if (p.hasKey) badges.push(`<span class="bdg key">🔑 مفتاح</span>`);
+      if (p.shield) badges.push(`<span class="bdg shield">🛡 درع</span>`);
+      if (p.inBasement) badges.push(`<span class="bdg base">🔒 القبو</span>`);
+      if (p.reversed) badges.push(`<span class="bdg rev">↺ معكوس</span>`);
+      if (p.skipNext) badges.push(`<span class="bdg skip">⏸ متوقف</span>`);
+
+      item.innerHTML = `
+        <div class="roster-mini">${tok.svg()}</div>
+        <div class="roster-info">
+          <div class="roster-name-row">
+            <span>${esc(p.name)}</span>
+            <span class="tiny-note">${p.inBasement ? 'القبو' : `${p.pos}/${tiles.length - 1}`}</span>
+          </div>
+          <div class="roster-bar"><div class="roster-fill" style="width:${pct}%;background:${tok.color}"></div></div>
+          ${badges.length ? `<div class="badges">${badges.join('')}</div>` : ''}
+        </div>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function renderLog() {
+    const box = document.getElementById('logBox');
+    box.innerHTML = state.log.map(l => `<div class="log-entry ${l.cls}">${esc(l.text)}</div>`).join('');
+  }
+
+  /* =========================================================
+     11. DICE ANIMATION
+     ========================================================= */
+  const PIP_MAP = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  };
+  function renderDie(val) {
+    const pips = document.querySelectorAll('#dieFace .pip');
+    const on = PIP_MAP[val] || PIP_MAP[1];
+    pips.forEach((el, i) => {
+      el.classList.toggle('on', on.includes(i));
+      el.classList.toggle('red', val === 1 || val === 6);
+    });
+  }
+  async function animateDie() {
+    const face = document.getElementById('dieFace');
+    face.classList.remove('rolling');
+    void face.offsetWidth;
+    face.classList.add('rolling');
+    sfx.roll();
+    for (let i = 0; i < 6; i++) {
+      renderDie(1 + Math.floor(Math.random() * 6));
+      await sleep(75);
+    }
+    const final = 1 + Math.floor(Math.random() * 6);
+    state.lastDie = final;
+    renderDie(final);
+    return final;
+  }
+
+  /* =========================================================
+     12. GAMEPLAY ENGINE
+     ========================================================= */
+  function isHatchUnlocked(player) {
+    return player.hasKey || (state.settings.keyRule === 'first' && state.hatchOpen);
+  }
+
+  function setStatus(msg) {
+    document.getElementById('statusBanner').textContent = msg;
+  }
+
+  async function hopPlayerTo(player, targetIdx, checkKeysOnPass = true) {
+    targetIdx = Math.max(0, Math.min(tiles.length - 1, targetIdx));
+    let cur = player.pos;
+    const step = targetIdx > cur ? 1 : -1;
+    let blocked = false;
+
+    while (cur !== targetIdx) {
+      // Attic hatch gate check when moving forward across 48 -> 49
+      if (step === 1 && cur === HATCH_INDEX && !isHatchUnlocked(player)) {
+        player.blockedAtHatch = true;
+        blocked = true;
+        addLog(`🔒 وصل ${player.name} إلى فتحة العلية المقفلة بدون مفتاح وتوقف عند الباب!`, 'bad');
+        sfx.bad();
+        break;
+      }
+
+      cur += step;
+      player.pos = cur;
+      if (step === 1 && cur === HATCH_INDEX + 1 && isHatchUnlocked(player)) {
+        player.blockedAtHatch = false;
+        if (state.settings.keyRule === 'first' && !state.hatchOpen) {
+          state.hatchOpen = true;
+          addLog(`🔓 فتح ${player.name} فتحة العلية بالمفتاح وأصبحت مفتوحة للجميع!`, 'good');
+          sfx.key();
+        }
+      }
+
+      renderBoard();
+      const pawnEl = document.getElementById(`pawn-${player.id}`);
+      if (pawnEl) {
+        pawnEl.classList.remove('hopping');
+        void pawnEl.offsetWidth;
+        pawnEl.classList.add('hopping');
+      }
+      sfx.hop();
+      await sleep(230);
+
+      // Grab unclaimed key if passing or landing
+      if (checkKeysOnPass && step === 1 && state.keysOnBoard.includes(cur) && !player.hasKey) {
+        state.keysOnBoard = state.keysOnBoard.filter(k => k !== cur);
+        player.hasKey = true;
+        player.blockedAtHatch = false;
+        sfx.key();
+        addLog(`🔑 التقط ${player.name} مفتاح العلية!`, 'good');
+        renderRoster();
+      }
+    }
+    if (player.pos < HATCH_INDEX) player.blockedAtHatch = false;
+    return { blocked };
+  }
+
+  function showCardModal(card) {
+    return new Promise(resolve => {
+      sfx.card();
+      state.cardsDrawn++;
+      const modal = document.getElementById('cardModal');
+      const vc = document.getElementById('vintageCard');
+      vc.className = 'vintage-card ' + (card.kind === 'hazard' ? 'hazard' : card.kind === 'good' ? 'good' : card.kind === 'key' ? 'key' : '');
+      document.getElementById('cardBadge').textContent = card.badge || '؟';
+      document.getElementById('cardTitle').textContent = card.title;
+      document.getElementById('cardArt').innerHTML = cardArtSvg(card.art);
+      document.getElementById('cardFlavor').textContent = card.flavor;
+      document.getElementById('cardEffect').textContent = card.effect;
+      modal.classList.remove('hidden');
+      const btn = document.getElementById('btnCardOk');
+      btn.onclick = () => { modal.classList.add('hidden'); resolve(); };
+    });
+  }
+
+  function consumeShieldIfAny(player, reason) {
+    if (player.shield) {
+      player.shield = false;
+      sfx.good();
+      addLog(`🛡 استخدم ${player.name} درع «تخفي عبقري» وتفادى: ${reason}!`, 'good');
+      setStatus('🛡 تم صد العقوبة بدرع التخفي!');
+      return true;
+    }
+    return false;
+  }
+
+  async function applyCard(player, card) {
+    let extraRoll = false;
+    switch (card.fn) {
+      case 'spareKey':
+      case 'spareKey2':
+        if (!player.hasKey) {
+          player.hasKey = true;
+          player.blockedAtHatch = false;
+          if (state.keysOnBoard.length) state.keysOnBoard.shift();
+          sfx.key();
+          addLog(`🔑 ${player.name} حصل على مفتاح احتياطي!`, 'good');
+        } else {
+          const d = card.fn === 'spareKey2' ? 2 : 3;
+          addLog(`✨ مع ${player.name} مفتاح مسبقاً، فتقدّم ${d} خانات!`, 'good');
+          await hopPlayerTo(player, player.pos + d);
+        }
+        break;
+      case 'fwd2Roll':
+        await hopPlayerTo(player, player.pos + 2);
+        extraRoll = true;
+        addLog(`🎲 ${player.name} حصل على رمية إضافية!`, 'good');
+        break;
+      case 'fwd3': await hopPlayerTo(player, player.pos + 3); sfx.good(); break;
+      case 'fwd4': await hopPlayerTo(player, player.pos + 4); sfx.good(); break;
+      case 'back1': if (!consumeShieldIfAny(player, 'رجوع خانة')) { sfx.bad(); await hopPlayerTo(player, player.pos - 1, false); } break;
+      case 'back2': if (!consumeShieldIfAny(player, 'رجوع خانتين')) { sfx.bad(); await hopPlayerTo(player, player.pos - 2, false); } break;
+      case 'back3': if (!consumeShieldIfAny(player, 'رجوع 3 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 3, false); } break;
+      case 'back4': if (!consumeShieldIfAny(player, 'رجوع 4 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 4, false); } break;
+      case 'back5': if (!consumeShieldIfAny(player, 'رجوع 5 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 5, false); } break;
+      case 'back6': if (!consumeShieldIfAny(player, 'انزلاق 6 خانات')) { sfx.bad(); await hopPlayerTo(player, player.pos - 6, false); } break;
+      case 'back3Skip':
+        if (!consumeShieldIfAny(player, 'رجوع 3 خانات وإيقاف')) {
+          sfx.bad();
+          player.skipNext = true;
+          await hopPlayerTo(player, player.pos - 3, false);
+        }
+        break;
+      case 'skip1':
+        if (!consumeShieldIfAny(player, 'إيقاف دور')) {
+          player.skipNext = true;
+          sfx.bad();
+          addLog(`⏸ ${player.name} سيتوقف دوراً واحداً.`, 'bad');
+        }
+        break;
+      case 'shield':
+        player.shield = true;
+        sfx.good();
+        addLog(`🛡 ${player.name} احتفظ بدرع «تخفي عبقري»!`, 'good');
+        break;
+      case 'reverse':
+        if (!consumeShieldIfAny(player, 'عكس الاتجاه')) {
+          player.reversed = true;
+          sfx.bad();
+          addLog(`↺ ${player.name} سيتحرك بالعكس في رميته القادمة!`, 'bad');
+        }
+        break;
+      case 'allBack2':
+        sfx.bad();
+        for (const o of state.players) {
+          if (o.inBasement) continue;
+          if (!consumeShieldIfAny(o, 'تفتيش مفاجئ')) {
+            o.pos = Math.max(0, o.pos - 2);
+          }
+        }
+        addLog('🚨 تفتيش مفاجئ! الكل رجع خانتين للخلف!', 'bad');
+        renderBoard();
+        break;
+      case 'toBasement':
+        if (!consumeShieldIfAny(player, 'الذهاب للقبو')) {
+          player.savedPos = player.pos;
+          player.inBasement = true;
+          sfx.bad();
+          addLog(`🔒 سقط ${player.name} في القبو! (يخرج برقم زوجي)`, 'bad');
+          renderBoard();
+          await sleep(300);
+        }
+        break;
+      case 'swapAhead': {
+        const ahead = state.players
+          .filter(o => o.id !== player.id && !o.inBasement && o.pos > player.pos)
+          .sort((a, b) => a.pos - b.pos)[0];
+        if (ahead) {
+          const tmp = player.pos;
+          player.pos = ahead.pos;
+          ahead.pos = tmp;
+          sfx.good();
+          addLog(`🔀 بدّل ${player.name} مكانه مع ${ahead.name}!`, 'ev');
+          renderBoard();
+        } else {
+          addLog(`🔀 لا يوجد لاعب أمام ${player.name} — تقدّم خانة واحدة!`, 'good');
+          await hopPlayerTo(player, player.pos + 1);
+        }
+        break;
+      }
+    }
+    return extraRoll;
+  }
+
+  async function resolveTileEffect(player) {
+    if (player.inBasement) return false;
+    if (player.pos >= tiles.length - 1) {
+      declareWinner(player);
+      return false;
+    }
+
+    const tile = getActiveTile(player.pos);
+    let extraRoll = false;
+
+    if (tile.type === 'key') {
+      if (!player.hasKey && state.keysOnBoard.includes(player.pos)) {
+        state.keysOnBoard = state.keysOnBoard.filter(k => k !== player.pos);
+        player.hasKey = true;
+        sfx.key();
+        addLog(`🔑 ${player.name} وجد مفتاحاً!`, 'good');
+      } else {
+        extraRoll = true;
+        sfx.good();
+        addLog(`🔑 ${player.name} على خانة مفتاح — رمية إضافية!`, 'good');
+        setStatus('🔑 معك مفتاح.. ارمِ النرد مجدداً!');
+      }
+    } else if (tile.type === 'question') {
+      const card = QUESTION_DECK[Math.floor(Math.random() * QUESTION_DECK.length)];
+      addLog(`؟ سحب ${player.name} كرت: «${card.title}»`, 'ev');
+      await showCardModal(card);
+      extraRoll = await applyCard(player, card);
+    } else if (tile.type === 'hazard') {
+      const card = HAZARD_DECK[Math.floor(Math.random() * HAZARD_DECK.length)];
+      addLog(`! وقع ${player.name} في فخ: «${card.title}»`, 'bad');
+      await showCardModal(card);
+      extraRoll = await applyCard(player, card);
+    } else if (tile.type === 'reverse') {
+      if (!consumeShieldIfAny(player, 'عكس الاتجاه')) {
+        player.reversed = true;
+        sfx.bad();
+        addLog(`↺ ${player.name} وقف على خانة العكس! رميته القادمة للخلف.`, 'bad');
+      }
+    } else if (tile.type === 'red' && tile.zone === 'attic' && state.settings.atticDanger) {
+      const card = HAZARD_DECK[Math.floor(Math.random() * HAZARD_DECK.length)];
+      addLog(`🔥 خانة حمراء في العلية! سحب ${player.name}: «${card.title}»`, 'bad');
+      await showCardModal(card);
+      extraRoll = await applyCard(player, card);
+    }
+
+    if (player.pos >= tiles.length - 1 && !player.inBasement) {
+      declareWinner(player);
+      return false;
+    }
+    return extraRoll;
+  }
+
+  function advanceTurn() {
+    state.turn = (state.turn + 1) % state.players.length;
+    const next = state.players[state.turn];
+    if (next.skipNext) {
+      next.skipNext = false;
+      addLog(`⏸ ${next.name} فاته هذا الدور (متوقف).`, 'bad');
+      state.turn = (state.turn + 1) % state.players.length;
+    }
+    setStatus(`دور ${state.players[state.turn].name}`);
+  }
+
+  async function onRollClick() {
+    if (isBusy || !state.started || state.winnerId || calibMode) return;
+    isBusy = true;
+    pushUndo();
+    renderTurnPanel();
+
+    const p = state.players[state.turn];
+    state.turnsPlayed++;
+    const roll = await animateDie();
+
+    // Case A: In basement (needs even number to escape)
+    if (p.inBasement) {
+      if (roll % 2 === 0) {
+        p.inBasement = false;
+        p.pos = p.savedPos;
+        sfx.good();
+        addLog(`🔓 رمى ${p.name} (${roll} زوجي) وخرج من القبو!`, 'good');
+        setStatus(`🎉 خرج من القبو وتابع مساره!`);
+        renderBoard();
+        await sleep(300);
+        advanceTurn();
+      } else {
+        sfx.bad();
+        addLog(`🔒 رمى ${p.name} (${roll} فردي) وما زال عالقاً في القبو.`, 'bad');
+        setStatus('رقم فردي — تبقى في القبو.');
+        advanceTurn();
+      }
+      saveGame(); isBusy = false; renderAll(); return;
+    }
+
+    // Case B: Blocked at attic hatch without key (5 or 6 breaks the lock!)
+    if (p.blockedAtHatch && !isHatchUnlocked(p)) {
+      if (roll >= 5) {
+        p.blockedAtHatch = false;
+        p.hasKey = true;
+        sfx.key();
+        addLog(`💥 رمى ${p.name} (${roll}) وكسر قفل العلية ودخل!`, 'good');
+        await hopPlayerTo(p, HATCH_INDEX + (roll === 6 ? 2 : 1));
+        const extra = await resolveTileEffect(p);
+        if (!state.winnerId && !extra) advanceTurn();
+      } else {
+        sfx.bad();
+        addLog(`🔒 رمى ${p.name} (${roll}) ولم ينكسر قفل العلية (يحتاج 5 أو 6).`, 'bad');
+        setStatus('ما انكسر القفل — يحتاج 5 أو 6.');
+        advanceTurn();
+      }
+      saveGame(); isBusy = false; renderAll(); return;
+    }
+
+    // Case C: Reversed move
+    if (p.reversed) {
+      p.reversed = false;
+      addLog(`↺ ${p.name} رمى (${roll}) ورجع للخلف بسبب العكس!`, 'bad');
+      await hopPlayerTo(p, p.pos - roll, false);
+      setStatus(`رجع ${roll} خانات للخلف`);
+      advanceTurn();
+      saveGame(); isBusy = false; renderAll(); return;
+    }
+
+    // Case D: Normal forward move
+    addLog(`🎲 رمى ${p.name} الرقم (${roll}).`, '');
+    const res = await hopPlayerTo(p, p.pos + roll, true);
+    let extraRoll = false;
+    if (!res.blocked) {
+      extraRoll = await resolveTileEffect(p);
+    }
+
+    if (!state.winnerId && !extraRoll) {
+      advanceTurn();
+    }
+    saveGame();
+    isBusy = false;
+    renderAll();
+  }
+
+  async function onStepBackKey() {
+    if (isBusy || state.winnerId) return;
+    isBusy = true;
+    pushUndo();
+    const p = state.players[state.turn];
+    p.blockedAtHatch = false;
+    addLog(`⬅️ قرر ${p.name} التراجع 3 خانات للبحث عن مفتاح.`, 'ev');
+    await hopPlayerTo(p, p.pos - 3, false);
+    const extra = await resolveTileEffect(p);
+    if (!state.winnerId && !extra) advanceTurn();
+    saveGame(); isBusy = false; renderAll();
+  }
+
+  function declareWinner(player) {
+    state.winnerId = player.id;
+    player.finished = true;
+    sfx.win();
+    addLog(`🏆 فاز ${player.name} وهرب عبر السلم الخارجي!`, 'good');
+    const tok = getToken(player.tokenId);
+    document.getElementById('winToken').innerHTML = tok.svg();
+    document.getElementById('winName').textContent = player.name;
+    document.getElementById('winStats').textContent = `إجمالي الأدوار: ${state.turnsPlayed} • كروت مسحوبة: ${state.cardsDrawn}`;
+    document.getElementById('winModal').classList.remove('hidden');
+    launchConfetti();
+    saveGame();
+    renderAll();
+  }
+
+  function launchConfetti() {
+    const colors = ['#BA3932', '#E8B944', '#4E8880', '#7B6195', '#F3E8CE'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+      c.style.animationDelay = (Math.random() * 0.5) + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4800);
+    }
+  }
+
+  /* =========================================================
+     13. CALIBRATION MODE (nudge dots onto any custom crop)
+     ========================================================= */
+  document.getElementById('btnCalib').addEventListener('click', () => {
+    calibMode = !calibMode;
+    document.getElementById('calibBar').classList.toggle('hidden', !calibMode);
+    document.getElementById('boardOverlay').classList.toggle('calibrating', calibMode);
+    document.getElementById('btnCalib').classList.toggle('active', calibMode);
+    renderBoard();
+    renderTurnPanel();
+  });
+  document.getElementById('btnExitCalib').addEventListener('click', () => {
+    calibMode = false;
+    document.getElementById('calibBar').classList.add('hidden');
+    document.getElementById('boardOverlay').classList.remove('calibrating');
+    document.getElementById('btnCalib').classList.remove('active');
+    renderBoard();
+    renderTurnPanel();
+  });
+  document.getElementById('boardOverlay').addEventListener('click', (e) => {
+    if (!calibMode || e.target.classList.contains('calib-dot')) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
+    tiles[calibSelectedId].x = Math.max(0, Math.min(100, x));
+    tiles[calibSelectedId].y = Math.max(0, Math.min(100, y));
+    try { localStorage.setItem(CALIB_KEY, JSON.stringify(tiles)); } catch (_) {}
+    document.getElementById('calibInfo').textContent = `تم نقل الخانة ${calibSelectedId} إلى (${x}%, ${y}%)`;
+    if (boardMode === 'svg') buildFallbackBoardSvg(tiles);
+    renderBoard();
+  });
+  document.getElementById('btnCopyCoords').addEventListener('click', () => {
+    const json = JSON.stringify(tiles);
+    navigator.clipboard?.writeText(json).then(
+      () => alert('تم نسخ مصفوفة الإحداثيات! يمكنك لصقها مكان DEFAULT_TILES في الكود.'),
+      () => prompt('انسخ الإحداثيات يدوياً:', json)
+    );
+  });
+  document.getElementById('btnResetCoords').addEventListener('click', () => {
+    tiles = DEFAULT_TILES.map(t => ({ ...t }));
+    try { localStorage.removeItem(CALIB_KEY); } catch (_) {}
+    if (boardMode === 'svg') buildFallbackBoardSvg(tiles);
+    renderBoard();
+  });
+
+  /* =========================================================
+     14. EVENT LISTENERS
+     ========================================================= */
+  document.getElementById('btnStartGame').addEventListener('click', startNewGame);
+  document.getElementById('btnResumeGame').addEventListener('click', () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (saved && saved.started) { state = saved; showGameScreen(); }
+    } catch (_) {}
+  });
+  document.getElementById('btnRoll').addEventListener('click', onRollClick);
+  document.getElementById('btnTryLock').addEventListener('click', onRollClick);
+  document.getElementById('btnStepBackKey').addEventListener('click', onStepBackKey);
+
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    if (isBusy || !undoStack.length) return;
+    state = JSON.parse(undoStack.pop());
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+    document.getElementById('winModal').classList.add('hidden');
+    saveGame();
+    renderAll();
+  });
+
+  document.getElementById('btnRules').addEventListener('click', () => {
+    document.getElementById('rulesModal').classList.remove('hidden');
+  });
+  document.getElementById('btnCloseRules').addEventListener('click', () => {
+    document.getElementById('rulesModal').classList.add('hidden');
+  });
+  document.getElementById('rulesModal').addEventListener('click', (e) => {
+    if (e.target.id === 'rulesModal') e.currentTarget.classList.add('hidden');
+  });
+
+  document.getElementById('btnSound').addEventListener('click', (e) => {
+    state.settings.sound = !state.settings.sound;
+    e.currentTarget.textContent = state.settings.sound ? '🔊 الصوت' : '🔇 مكتوم';
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    if (confirm('تبدأ لعبة جديدة؟')) showSetupScreen();
+  });
+  document.getElementById('btnPlayAgain').addEventListener('click', () => {
+    document.getElementById('winModal').classList.add('hidden');
+    startNewGame();
+  });
+  document.getElementById('btnBackSetup').addEventListener('click', () => {
+    document.getElementById('winModal').classList.add('hidden');
+    showSetupScreen();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && state.started && !state.winnerId && !isBusy && !calibMode) {
+      const anyModal = ['cardModal', 'rulesModal', 'winModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+      const tag = document.activeElement?.tagName;
+      if (!anyModal && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'BUTTON') {
+        e.preventDefault();
+        onRollClick();
+      }
+    }
+  });
+
+  // Boot
+  renderSetup();
+  detectBoardImage();
+})();
+</script>
+</body>
+</html>
